@@ -1827,19 +1827,15 @@
             </Grid>
 
                 <!-- ==================== VIEW 5: CANLI METEOROLOJİ & 7 GÜNLÜK ZİRAİ HAVA DURUMU ==================== -->
-                <Grid x:Name="WeatherView" Visibility="Collapsed" Margin="24,14,24,18">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto"/>
-                        <!-- Header & Action Bar -->
-                        <RowDefinition Height="Auto"/>
-                        <!-- Current Live Hero Card -->
-                        <RowDefinition Height="*"/>
-                        <!-- 7-Day Forecast Cards & Agricultural Guidance -->
-                        <RowDefinition Height="Auto"/>
-                        <!-- Son 5 Yıllık Parsel Yağış Analizi -->
-                    </Grid.RowDefinitions>
-
-                    <!-- 1. Header & Actions -->
+                <ScrollViewer x:Name="WeatherView" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                    <Grid Margin="24,14,24,24">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <!-- 1. Header & Actions -->
                     <Border Grid.Row="0" Background="#0C1B33" BorderBrush="#1C3D68" BorderThickness="1.5" CornerRadius="16" Padding="20,12" Margin="0,0,0,14">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -2012,8 +2008,12 @@
                                 <Border Grid.Column="1" Background="#132D4A" BorderBrush="#0284C7" BorderThickness="1" CornerRadius="10" Padding="14,7">
                                     <StackPanel Orientation="Horizontal">
                                         <StackPanel Margin="0,0,18,0">
-                                            <TextBlock Text="5 Yıllık Ort. Yağış" FontSize="10.5" Foreground="#94A3B8"/>
-                                            <TextBlock x:Name="TxtFiveYearAvgMm" Text="-- mm/yıl" FontSize="15" FontWeight="Bold" Foreground="#00E676"/>
+                                            <TextBlock Text="Parsel Ort. (m² Başına)" FontSize="10.5" Foreground="#94A3B8"/>
+                                            <TextBlock x:Name="TxtFiveYearAvgMm" Text="-- L/m²" FontSize="15" FontWeight="Bold" Foreground="#00E676"/>
+                                        </StackPanel>
+                                        <StackPanel Margin="0,0,18,0">
+                                            <TextBlock Text="Parsel + Civarı Ort." FontSize="10.5" Foreground="#94A3B8"/>
+                                            <TextBlock x:Name="TxtFiveYearVicinityAvg" Text="-- L/m²" FontSize="15" FontWeight="Bold" Foreground="#FFD600"/>
                                         </StackPanel>
                                         <StackPanel>
                                             <TextBlock Text="Parsele Düşen Ort. Su" FontSize="10.5" Foreground="#94A3B8"/>
@@ -2033,10 +2033,11 @@
                                     <DataTemplate>
                                         <Border Background="#13263E" BorderBrush="#243E5E" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="4,0">
                                             <StackPanel>
-                                                <TextBlock Text="{Binding Year}" FontSize="14" FontWeight="Bold" Foreground="#ECEFF4" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="{Binding TotalRainMm, StringFormat={}{0:N1} mm}" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" Margin="0,4,0,2"/>
-                                                <TextBlock Text="{Binding TotalParcelWaterTons, StringFormat={}{0:N0} Ton Su}" FontSize="11.5" FontWeight="SemiBold" Foreground="#00E676" HorizontalAlignment="Center"/>
-                                                <TextBlock Text="{Binding RainyDaysCount, StringFormat={}{0} Yağışlı Gün}" FontSize="10.5" Foreground="#88A0B8" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                                    <TextBlock Text="{Binding YearLabel}" FontSize="13.5" FontWeight="Bold" Foreground="#ECEFF4" HorizontalAlignment="Center"/>
+                                                    <TextBlock Text="{Binding ParcelLitersPerM2, StringFormat={}{0:N1} L/m²}" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" Margin="0,4,0,1"/>
+                                                <TextBlock Text="{Binding VicinityAvgLitersPerM2, StringFormat=Civarı: {0:N1} L/m²}" FontSize="10.5" FontWeight="SemiBold" Foreground="#FFD600" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="{Binding TotalParcelWaterTons, StringFormat={}{0:N0} Ton Su}" FontSize="11.5" FontWeight="SemiBold" Foreground="#00E676" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                                <TextBlock Text="{Binding RainyDaysCount, StringFormat={}{0} Yağışlı Gün}" FontSize="10" Foreground="#88A0B8" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                                             </StackPanel>
                                         </Border>
                                     </DataTemplate>
@@ -2045,11 +2046,13 @@
                         </StackPanel>
                     </Border>
                 </Grid>
-                <!-- END VIEWS CONTAINER -->
-            </Grid>
+            
+            </ScrollViewer>
 
+        </Grid>
+        <!-- END VIEWS CONTAINER -->
 
-<!-- FLOATING TOAST NOTIFICATION POPUP (OVERLAY) -->
+        <!-- FLOATING TOAST NOTIFICATION POPUP (OVERLAY) -->
             <Border Grid.Row="1" x:Name="ToastPopup" HorizontalAlignment="Right" VerticalAlignment="Top"
                     Margin="0,18,24,0" Background="#160810" BorderBrush="#FF5252" BorderThickness="1.5"
                     CornerRadius="16" Width="430" Padding="18,16" Visibility="Collapsed" Opacity="0">

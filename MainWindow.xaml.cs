@@ -178,14 +178,15 @@ namespace MersiNova
                     Longitude = CurrentLongitude
                 };
 
-                TxtRainParcelSubtitle.Text = $"⏳ {parcel.DisplayLocation} ({parcel.AlanDonum} Dönüm) için son 5 yılın meteoroloji arşiv verileri çekiliyor...";
+                TxtRainParcelSubtitle.Text = $"⏳ {parcel.DisplayLocation} ({parcel.AlanDonum} Dönüm) ve civarı için son 5 yılın meteoroloji arşiv verileri çekiliyor...";
 
                 var report = await RainfallHistoryService.GetFiveYearRainfallAsync(parcel);
 
                 YearlyRainfallItemsControl.ItemsSource = report.YearlyBreakdown;
-                TxtFiveYearAvgMm.Text = $"{report.FiveYearAverageMm:N1} mm/yıl";
+                TxtFiveYearAvgMm.Text = $"{report.FiveYearParcelAvgLitersPerM2:N1} L/m²";
+                TxtFiveYearVicinityAvg.Text = $"{report.FiveYearVicinityAvgLitersPerM2:N1} L/m²";
                 TxtFiveYearAvgTons.Text = $"{report.FiveYearAverageParcelTons:N0} Ton/yıl";
-                TxtRainParcelSubtitle.Text = $"📍 {parcel.DisplayLocation} • Tapu Alanı: {parcel.AlanDonum} Dönüm ({parcel.AlanM2:N0} m²) • Koordinat: {parcel.Latitude:F4}° K, {parcel.Longitude:F4}° D";
+                TxtRainParcelSubtitle.Text = $"📍 {parcel.DisplayLocation} ve Yakın Civarı • Tapu Alanı: {parcel.AlanDonum} Dönüm ({parcel.AlanM2:N0} m²) • Koordinat: {parcel.Latitude:F4}° K, {parcel.Longitude:F4}° D";
             }
             catch (Exception ex)
             {
@@ -569,6 +570,17 @@ namespace MersiNova
                         WeatherAdviceTitle.Text = "METEOROLOJİK DEĞERLENDİRME: HAVA ŞARTLARI EMNİYETLİ";
                         WeatherAdviceTitle.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
                         WeatherAdviceDetailText.Text = $"📍 {_currentWeatherData.LocationName} bölgesinde narenciyeye zarar verebilecek dolu, fırtına veya aşırı sağanak yağış riski bulunmamaktadır. Hava şartları sulama, gübreleme ve rutin bahçe bakımı için tamamen elverişli ve emniyetli seyretmektedir.";
+                    }
+                    // Afet Radarı kartını erken uyarı kutusuyla senkronize et
+                    if (WeatherAdviceDetailText.Text.Contains("şiddetli yağış") || WeatherAdviceDetailText.Text.Contains("Don riski") || WeatherAdviceDetailText.Text.Contains("dolu"))
+                    {
+                        HeroRiskText.Text = "Yağış / Hava Riski";
+                        HeroRiskText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xAB, 0x00));
+                    }
+                    else
+                    {
+                        HeroRiskText.Text = "Risk Yok (Emniyetli)";
+                        HeroRiskText.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
                     }
                 }
 
