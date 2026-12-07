@@ -21,41 +21,65 @@
                 <TextBlock Text="Ada ve parsel bilgilerini girip haritada tarlanızın yerini ve sınır şeklini görüntüleyin." 
                            FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,16"/>
 
-                <Grid Margin="0,0,0,10">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="10"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0">
-                        <TextBlock Text="İl" Foreground="#CBD5E1" FontSize="12" Margin="0,0,0,4"/>
-                        <TextBox x:Name="TxtIl" Text="Mersin" Height="34" Padding="8,6" Background="#13263E" Foreground="White" BorderBrush="#2D4A6E"/>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Text="İlçe" Foreground="#CBD5E1" FontSize="12" Margin="0,0,0,4"/>
-                        <TextBox x:Name="TxtIlce" Text="Erdemli" Height="34" Padding="8,6" Background="#13263E" Foreground="White" BorderBrush="#2D4A6E"/>
-                    </StackPanel>
-                </Grid>
-
-                <TextBlock Text="Mahalle / Köy" Foreground="#CBD5E1" FontSize="12" Margin="0,0,0,4"/>
-                <TextBox x:Name="TxtMahalle" Text="Limonlu" Height="34" Padding="8,6" Background="#13263E" Foreground="White" BorderBrush="#2D4A6E" Margin="0,0,0,10"/>
-
+                <!-- İl ve İlçe (Eşit 2 Sütun) -->
                 <Grid Margin="0,0,0,12">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Grid.Column="0">
+                        <TextBlock Text="İl" Foreground="#94A3B8" FontSize="12" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="IlComboBox"
+                                  Height="36"
+                                  FontSize="13"
+                                  IsEditable="True"
+                                  StaysOpenOnEdit="True"
+                                  SelectionChanged="IlComboBox_SelectionChanged"/>
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Text="İlçe" Foreground="#94A3B8" FontSize="12" Margin="0,0,0,4"/>
+                        <ComboBox x:Name="IlceComboBox"
+                                  Height="36"
+                                  FontSize="13"
+                                  IsEditable="True"
+                                  StaysOpenOnEdit="True"
+                                  SelectionChanged="IlceComboBox_SelectionChanged"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Mahalle / Köy (İlçeye Bağlı ComboBox + Elle Yazılabilir) -->
+                <StackPanel Margin="0,0,0,12">
+                    <TextBlock Text="Mahalle / Köy" Foreground="#94A3B8" FontSize="12" Margin="0,0,0,4"/>
+                    <ComboBox x:Name="MahalleComboBox"
+                              Height="36"
+                              FontSize="13"
+                              IsEditable="True"
+                              StaysOpenOnEdit="True"/>
+                </StackPanel>
+
+                <!-- Ada No, Parsel No ve Alan (Dönüm) -->
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="10"/>
                         <ColumnDefinition Width="*"/>
                         <ColumnDefinition Width="10"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
+
                     <StackPanel Grid.Column="0">
                         <TextBlock Text="Ada No" Foreground="#CBD5E1" FontSize="12" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtAda" Text="112" Height="34" Padding="8,6" Background="#13263E" Foreground="White" BorderBrush="#2D4A6E"/>
                     </StackPanel>
+
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="Parsel No" Foreground="#CBD5E1" FontSize="12" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtParsel" Text="2" Height="34" Padding="8,6" Background="#13263E" Foreground="White" BorderBrush="#2D4A6E"/>
                     </StackPanel>
+
                     <StackPanel Grid.Column="4">
                         <TextBlock Text="Alan (Dönüm)" Foreground="#CBD5E1" FontSize="12" Margin="0,0,0,4"/>
                         <TextBox x:Name="TxtAlan" Text="15" Height="34" Padding="8,6" Background="#13263E" Foreground="White" BorderBrush="#2D4A6E"/>
@@ -80,9 +104,9 @@
             </StackPanel>
 
             <!-- SAĞ PANEL: UYDU HARİTASI VE PARSEL SINIR POLİGONU -->
-            <Border Grid.Column="2" CornerRadius="8" BorderBrush="#2D4A6E" BorderThickness="1" ClipToBounds="True" Background="#07111E">
-                <wv2:WebView2 x:Name="ParcelMapWebView"/>
-            </Border>
+            <Grid Grid.Column="2" Background="#07111E">
+                <wv2:WebView2 x:Name="ParcelMapWebView" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
+            </Grid>
         </Grid>
     </Border>
 </Window>

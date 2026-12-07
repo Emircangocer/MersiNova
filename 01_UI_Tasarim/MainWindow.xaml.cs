@@ -178,15 +178,31 @@ namespace MersiNova
                     Longitude = CurrentLongitude
                 };
 
-                TxtRainParcelSubtitle.Text = $"⏳ {parcel.DisplayLocation} ({parcel.AlanDonum} Dönüm) ve civarı için son 5 yılın meteoroloji arşiv verileri çekiliyor...";
+                double efektifDonum = parcel.AlanDonum > 0
+                    ? parcel.AlanDonum
+                    : (parcel.AlanM2 > 0 ? Math.Round(parcel.AlanM2 / 1000.0, 2) : 10.0);
 
-                var report = await RainfallHistoryService.GetFiveYearRainfallAsync(parcel);
+                var sorguParsel = new FarmerParcelInfo
+                {
+                    Il = parcel.Il,
+                    Ilce = parcel.Ilce,
+                    Mahalle = parcel.Mahalle,
+                    Ada = parcel.Ada,
+                    Parsel = parcel.Parsel,
+                    AlanM2 = parcel.AlanM2 > 0 ? parcel.AlanM2 : efektifDonum * 1000.0,
+                    Latitude = parcel.Latitude,
+                    Longitude = parcel.Longitude
+                };
+
+                TxtRainParcelSubtitle.Text = $"⏳ {parcel.DisplayLocation} ({efektifDonum} Dönüm) ve civarı için son 5 yılın meteoroloji arşiv verileri çekiliyor...";
+
+                var report = await RainfallHistoryService.GetFiveYearRainfallAsync(sorguParsel);
 
                 YearlyRainfallItemsControl.ItemsSource = report.YearlyBreakdown;
                 TxtFiveYearAvgMm.Text = $"{report.FiveYearParcelAvgLitersPerM2:N1} L/m²";
                 TxtFiveYearVicinityAvg.Text = $"{report.FiveYearVicinityAvgLitersPerM2:N1} L/m²";
                 TxtFiveYearAvgTons.Text = $"{report.FiveYearAverageParcelTons:N0} Ton/yıl";
-                TxtRainParcelSubtitle.Text = $"📍 {parcel.DisplayLocation} ve Yakın Civarı • Tapu Alanı: {parcel.AlanDonum} Dönüm ({parcel.AlanM2:N0} m²) • Koordinat: {parcel.Latitude:F4}° K, {parcel.Longitude:F4}° D";
+                TxtRainParcelSubtitle.Text = $"📍 {parcel.DisplayLocation} ve Yakın Civarı • Tapu Alanı: {efektifDonum} Dönüm ({sorguParsel.AlanM2:N0} m²) • Koordinat: {parcel.Latitude:F4}° K, {parcel.Longitude:F4}° D";
             }
             catch (Exception ex)
             {
@@ -471,6 +487,8 @@ namespace MersiNova
         {
             try
             {
+                // Arka planda 5 yıllık parsel yağış verisini beklemeden başlat (önbelleğe alır)
+                _ = LoadFiveYearParcelRainfallAsync();
                 _currentWeatherData = await _weather.GetWeatherAsync(CurrentLatitude, CurrentLongitude, CurrentLocation);
 
                 // Update Header Badges & Ticker

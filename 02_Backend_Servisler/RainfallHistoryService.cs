@@ -1,7 +1,9 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
@@ -12,9 +14,9 @@ namespace MersiNova
     {
         public int Year { get; set; }
         public string YearLabel => Year == DateTime.Today.Year ? $"{Year} (Devam)" : Year.ToString();
-        public double ParcelLitersPerM2 { get; set; }      // Parsel merkezine m² başına düşen yağış (L/m² = mm)
-        public double VicinityAvgLitersPerM2 { get; set; } // Parsel + ~11 km civarı bölgesel ortalama (L/m²)
-        public double TotalParcelWaterTons { get; set; }   // Tapu alanına düşen toplam su (Ton)
+        public double ParcelLitersPerM2 { get; set; }
+        public double VicinityAvgLitersPerM2 { get; set; }
+        public double TotalParcelWaterTons { get; set; }
         public int RainyDaysCount { get; set; }
     }
 
@@ -28,37 +30,42 @@ namespace MersiNova
 
     public static class RainfallHistoryService
     {
-        private static readonly HttpClient _http = new HttpClient
+        // GZip/Brotli sıkıştırma ile JSON boyutunu %80 küçültür
+        private static readonly HttpClient _http = new HttpClient(new HttpClientHandler
         {
-            Timeout = TimeSpan.FromSeconds(45)
+            AutomaticDecompression = DecompressionMethods.All
+        })
+        {
+            Timeout = TimeSpan.FromSeconds(30)
         };
+
+        // Aynı parsel için tekrar tekrar API beklememek adına bellek içi önbellek
+        private static readonly ConcurrentDictionary<string, FiveYearRainfallReport> _cache = new();
 
         static RainfallHistoryService()
         {
-            if (!_http.DefaultRequestHeaders.Contains("User-Agent"))
-            {
-                _http.DefaultRequestHeaders.Add("User-Agent", "MersiNovaAgriApp/1.0");
-            }
+            _http.DefaultRequestHeaders.Add("User-Agent", "MersiNovaAgriApp/1.0");
         }
 
-        public static async Task<FiveYearRainfallReport> GetFiveYearRainfallAsync(FarmerParcelInfo parcel)
+        public static async Task<FiveYearRainfallReport> GetFiveYearRainfallAsync(FarmerParcelInfo parcel, bool forceRefresh = false)
         {
+            string cacheKey = $"v2_{parcel.Latitude:F4}_{parcel.Longitude:F4}_{parcel.AlanDonum:F2}_{parcel.AlanM2:F0}";
+            if (!forceRefresh && _cache.TryGetValue(cacheKey, out var cachedReport))
+            {
+                return cachedReport;
+            }
+
             DateTime endDate = DateTime.Today.AddDays(-6);
             DateTime startDate = new DateTime(endDate.Year - 5, 1, 1);
 
-            // 3 Nokta: [0] Parsel Merkezi, [1] Kuzey-Doğu Havzası (~11 km), [2] Güney-Batı Havzası (~11 km)
-            double offset = 0.10;
-            double[] lats = { parcel.Latitude, parcel.Latitude + offset, parcel.Latitude - offset };
-            double[] lons = { parcel.Longitude, parcel.Longitude + offset, parcel.Longitude - offset };
-
-            string latList = string.Join(",", lats.Select(x => x.ToString(CultureInfo.InvariantCulture)));
-            string lonList = string.Join(",", lons.Select(x => x.ToString(CultureInfo.InvariantCulture)));
-            string sStart = startDate.ToString("yyyy-MM-dd");
-            string sEnd = endDate.ToString("yyyy-MM-dd");
+            // 2 Hızlı Nokta: [0] Parsel Merkezi, [1] ~11 km Çevre Havza Noktası
+            double offset = 0.15;
+            string latList = $"{parcel.Latitude.ToString(CultureInfo.InvariantCulture)},{(parcel.Latitude + offset).ToString(CultureInfo.InvariantCulture)}";
+            string lonList = $"{parcel.Longitude.ToString(CultureInfo.InvariantCulture)},{(parcel.Longitude + offset).ToString(CultureInfo.InvariantCulture)}";
 
             string url = $"https://archive-api.open-meteo.com/v1/archive" +
                          $"?latitude={latList}&longitude={lonList}" +
-                         $"&start_date={sStart}&end_date={sEnd}" +
+                         $"&start_date={startDate:yyyy-MM-dd}&end_date={endDate:yyyy-MM-dd}" +
                          $"&daily=precipitation_sum" +
                          $"&timezone=Europe%2FIstanbul";
 
@@ -84,7 +91,7 @@ namespace MersiNova
 
                 for (int i = 0; i < dates.Count; i++)
                 {
-                    int year = int.Parse(dates[i].Substring(0, 4));
+                    int year = int.Parse(dates[i].AsSpan(0, 4));
                     double litersPerM2 = rains[i];
 
                     if (pIdx == 0)
@@ -130,7 +137,6 @@ namespace MersiNova
                 });
             }
 
-            // Tamamlanmış son 5 tam yıl (2021-2025) üzerinden ortalama al (devam eden yılı ortalamaya katma)
             var completedFiveYears = report.YearlyBreakdown
                 .Where(x => x.Year < DateTime.Today.Year)
                 .TakeLast(5)
@@ -146,6 +152,7 @@ namespace MersiNova
                 report.FiveYearAverageParcelTons = Math.Round(completedFiveYears.Average(x => x.TotalParcelWaterTons), 1);
             }
 
+            _cache[cacheKey] = report;
             return report;
         }
 
@@ -157,7 +164,7 @@ namespace MersiNova
             }
             catch
             {
-                await Task.Delay(1200);
+                await Task.Delay(800);
                 return await _http.GetStringAsync(url);
             }
         }

@@ -1,8 +1,9 @@
-﻿using System;
+﻿using Microsoft.Web.WebView2.Core;
+using System;
 using System.Globalization;
 using System.Text.Json;
 using System.Windows;
-using Microsoft.Web.WebView2.Core;
+using System.Windows.Controls;
 
 namespace MersiNova
 {
@@ -19,17 +20,45 @@ namespace MersiNova
 
         private async void ParcelInputWindow_Loaded(object sender, RoutedEventArgs e)
         {
-            try
-            {
-                await ParcelMapWebView.EnsureCoreWebView2Async();
-                ParcelMapWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-                _isWebViewReady = true;
+            await ParcelMapWebView.EnsureCoreWebView2Async();
+            ParcelMapWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
+            _isWebViewReady = true;
 
-                RenderParcelMap(36.6738, 34.3619, null);
-            }
-            catch (Exception ex)
+            // Pencere ilk açıldığında varsayılan uydu haritasını yükle
+            RenderParcelMap(36.5900, 34.2826, null);
+
+            IlComboBox.ItemsSource = TurkeyLocationService.GetCities();
+            IlComboBox.SelectedItem = "Mersin";
+        }
+        private void IlComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (IlComboBox.SelectedItem is string selectedCity)
             {
-                TxtStatus.Text = "⚠️ Harita bileşeni başlatılamadı: " + ex.Message;
+                var districts = TurkeyLocationService.GetDistricts(selectedCity);
+                IlceComboBox.ItemsSource = districts;
+
+                if (selectedCity == "Mersin" && districts.Contains("Erdemli"))
+                    IlceComboBox.SelectedItem = "Erdemli";
+                else if (districts.Count > 0)
+                    IlceComboBox.SelectedIndex = 0;
+            }
+        }
+        private async void IlceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+        {
+            if (IlComboBox.SelectedItem is string selectedCity && IlceComboBox.SelectedItem is string selectedDistrict)
+            {
+                MahalleComboBox.ItemsSource = null;
+                MahalleComboBox.Text = "Mahalleler yükleniyor...";
+
+                var neighborhoods = await TurkeyLocationService.GetNeighborhoodsAsync(selectedCity, selectedDistrict);
+                MahalleComboBox.ItemsSource = neighborhoods;
+
+                if (selectedDistrict == "Erdemli" && neighborhoods.Contains("Limonlu"))
+                    MahalleComboBox.SelectedItem = "Limonlu";
+                else if (neighborhoods.Count > 0)
+                    MahalleComboBox.SelectedIndex = 0;
+                else
+                    MahalleComboBox.Text = "";
             }
         }
 
@@ -48,12 +77,14 @@ namespace MersiNova
                 if (clickedParcel != null && clickedParcel.IsOfficialTkgm)
                 {
                     SelectedParcel = clickedParcel;
-                    TxtIl.Text = clickedParcel.Il;
-                    TxtIlce.Text = clickedParcel.Ilce;
-                    TxtMahalle.Text = clickedParcel.Mahalle;
+                    string il = IlComboBox.Text.Trim();
+                    string ilce = IlceComboBox.Text.Trim();
+                    MahalleComboBox.Text = clickedParcel.Mahalle;
                     TxtAda.Text = clickedParcel.Ada;
                     TxtParsel.Text = clickedParcel.Parsel;
-                    TxtAlan.Text = clickedParcel.AlanDonum.ToString(CultureInfo.InvariantCulture);
+                    string rawAlan = TxtAlan.Text.Replace(',', '.').Trim();
+                    double.TryParse(rawAlan, NumberStyles.Any, CultureInfo.InvariantCulture, out double alan);
+                    if (alan <= 0) alan = 10;
 
                     TxtStatus.Text = $"✅ Resmi TKGM Parseli Bulundu: {clickedParcel.DisplayLocation}";
                     TxtCoordDetail.Text = $"Tapu Alanı: {clickedParcel.AlanM2:N2} m² ({clickedParcel.AlanDonum} Dönüm) • Nitelik: {clickedParcel.Nitelik}";
@@ -71,7 +102,7 @@ namespace MersiNova
 
         private async void BtnHaritadaBul_Click(object sender, RoutedEventArgs e)
         {
-            if (string.IsNullOrWhiteSpace(TxtIl.Text) || string.IsNullOrWhiteSpace(TxtIlce.Text) ||
+            if (string.IsNullOrWhiteSpace(IlComboBox.Text) || string.IsNullOrWhiteSpace(IlceComboBox.Text) ||
                 string.IsNullOrWhiteSpace(TxtAda.Text) || string.IsNullOrWhiteSpace(TxtParsel.Text))
             {
                 MessageBox.Show("Lütfen İl, İlçe, Ada ve Parsel alanlarını eksiksiz doldurun.", "Eksik Bilgi");
@@ -85,7 +116,7 @@ namespace MersiNova
             if (alan <= 0) alan = 10;
 
             SelectedParcel = await ParcelService.ResolveParcelAsync(
-                TxtIl.Text, TxtIlce.Text, TxtMahalle.Text, TxtAda.Text, TxtParsel.Text, alan);
+                IlComboBox.Text, IlceComboBox.Text, MahalleComboBox.Text, TxtAda.Text, TxtParsel.Text, alan);
 
             if (SelectedParcel.IsOfficialTkgm)
             {
