@@ -7,6 +7,7 @@ using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
+using static MersiNova.MainWindow;
 
 namespace MersiNova
 {
@@ -46,7 +47,7 @@ namespace MersiNova
         {
             _http.DefaultRequestHeaders.Add("User-Agent", "MersiNovaAgriApp/1.0");
         }
-
+       
         public static async Task<FiveYearRainfallReport> GetFiveYearRainfallAsync(FarmerParcelInfo parcel, bool forceRefresh = false)
         {
             string cacheKey = $"v2_{parcel.Latitude:F4}_{parcel.Longitude:F4}_{parcel.AlanDonum:F2}_{parcel.AlanM2:F0}";
@@ -152,6 +153,7 @@ namespace MersiNova
                 report.FiveYearAverageParcelTons = Math.Round(completedFiveYears.Average(x => x.TotalParcelWaterTons), 1);
             }
 
+
             _cache[cacheKey] = report;
             return report;
         }
@@ -167,6 +169,41 @@ namespace MersiNova
                 await Task.Delay(800);
                 return await _http.GetStringAsync(url);
             }
+        }
+        public class ParcelRainfallSummaryCard
+        {
+            public FarmerParcelInfo Parcel { get; set; } = new();
+            public FiveYearRainfallReport Report { get; set; } = new();
+            public double EfektifDonum => Parcel.AlanDonum > 0
+                ? Parcel.AlanDonum
+                : (Parcel.AlanM2 > 0 ? Math.Round(Parcel.AlanM2 / 1000.0, 2) : 10.0);
+
+            public string CardHeader => $"🌱 {Parcel.DisplayLocation} • Tapu Alanı: {EfektifDonum} Dönüm ({(Parcel.AlanM2 > 0 ? Parcel.AlanM2 : EfektifDonum * 1000):N0} m²)";
+            public string CardSubCoord => $"Koordinat: {Parcel.Latitude:F4}° K, {Parcel.Longitude:F4}° D";
+            public string AvgMmText => $"{Report.FiveYearParcelAvgLitersPerM2:N1} L/m²";
+            public string VicinityAvgText => $"{Report.FiveYearVicinityAvgLitersPerM2:N1} L/m²";
+            public string AvgTonsText => $"{Report.FiveYearAverageParcelTons:N0} Ton/yıl";
+        }
+        public static async Task<List<ParcelRainfallSummaryCard>> GetMultiParcelRainfallAsync(
+            IEnumerable<FarmerParcelInfo> parcels,
+            bool forceRefresh = false)
+        {
+            var parcelList = parcels?.ToList() ?? new List<FarmerParcelInfo>();
+            if (parcelList.Count == 0)
+                return new List<ParcelRainfallSummaryCard>();
+
+            var tasks = parcelList.Select(async parcel =>
+            {
+                var report = await GetFiveYearRainfallAsync(parcel, forceRefresh);
+                return new ParcelRainfallSummaryCard
+                {
+                    Parcel = parcel,
+                    Report = report
+                };
+            });
+
+            var results = await Task.WhenAll(tasks);
+            return results.ToList();
         }
     }
 }
