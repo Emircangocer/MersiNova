@@ -31,7 +31,7 @@ namespace MersiNova
         public string CurrentLocation { get; private set; } = "Mersin / Erdemli - Limonlu Mahallesi";
         public double CurrentLatitude { get; private set; } = 36.6025;
         public double CurrentLongitude { get; private set; } = 34.3142;
-
+        public static List<FarmerParcelInfo> ActiveFarmerParcels { get; set; } = new();
         private readonly WeatherService _weather = new();
         private WeatherData? _currentWeatherData;
 
@@ -166,7 +166,11 @@ namespace MersiNova
         {
             try
             {
-                var parcel = ActiveFarmerParcel ?? new FarmerParcelInfo
+                var targetParcels = ActiveFarmerParcels != null && ActiveFarmerParcels.Count > 0
+                    ? ActiveFarmerParcels
+                    : new List<FarmerParcelInfo>
+                    {
+                ActiveFarmerParcel ?? new FarmerParcelInfo
                 {
                     Il = "Mersin",
                     Ilce = "Erdemli",
@@ -176,38 +180,37 @@ namespace MersiNova
                     AlanM2 = 10000,
                     Latitude = CurrentLatitude,
                     Longitude = CurrentLongitude
-                };
+                }
+                    };
 
-                double efektifDonum = parcel.AlanDonum > 0
-                    ? parcel.AlanDonum
-                    : (parcel.AlanM2 > 0 ? Math.Round(parcel.AlanM2 / 1000.0, 2) : 10.0);
+                TxtRainParcelSubtitle.Text = $"⏳ Seçili {targetParcels.Count} parsel için son 5 yılın meteoroloji arşiv verileri paralel olarak çekiliyor...";
 
-                var sorguParsel = new FarmerParcelInfo
-                {
-                    Il = parcel.Il,
-                    Ilce = parcel.Ilce,
-                    Mahalle = parcel.Mahalle,
-                    Ada = parcel.Ada,
-                    Parsel = parcel.Parsel,
-                    AlanM2 = parcel.AlanM2 > 0 ? parcel.AlanM2 : efektifDonum * 1000.0,
-                    Latitude = parcel.Latitude,
-                    Longitude = parcel.Longitude
-                };
+                var cards = await RainfallHistoryService.GetMultiParcelRainfallAsync(targetParcels);
+                MultiParcelRainfallItemsControl.ItemsSource = cards;
 
-                TxtRainParcelSubtitle.Text = $"⏳ {parcel.DisplayLocation} ({efektifDonum} Dönüm) ve civarı için son 5 yılın meteoroloji arşiv verileri çekiliyor...";
+                double toplamDonum = cards.Sum(c => c.EfektifDonum);
+                double toplamYillikTon = cards.Sum(c => c.Report.FiveYearAverageParcelTons);
 
-                var report = await RainfallHistoryService.GetFiveYearRainfallAsync(sorguParsel);
-
-                YearlyRainfallItemsControl.ItemsSource = report.YearlyBreakdown;
-                TxtFiveYearAvgMm.Text = $"{report.FiveYearParcelAvgLitersPerM2:N1} L/m²";
-                TxtFiveYearVicinityAvg.Text = $"{report.FiveYearVicinityAvgLitersPerM2:N1} L/m²";
-                TxtFiveYearAvgTons.Text = $"{report.FiveYearAverageParcelTons:N0} Ton/yıl";
-                TxtRainParcelSubtitle.Text = $"📍 {parcel.DisplayLocation} ve Yakın Civarı • Tapu Alanı: {efektifDonum} Dönüm ({sorguParsel.AlanM2:N0} m²) • Koordinat: {parcel.Latitude:F4}° K, {parcel.Longitude:F4}° D";
+                TxtRainParcelSubtitle.Text = $"✅ Toplam {cards.Count} Parsel Analiz Edildi • Toplam Arazi: {toplamDonum:N2} Dönüm • Tüm Tarlalara Düşen Ort. Yıllık Su: {toplamYillikTon:N0} Ton/yıl";
             }
             catch (Exception ex)
             {
                 TxtRainParcelSubtitle.Text = $"⚠️ Geçmiş yağış verisi alınamadı: {ex.Message}";
             }
+        }
+        public class ParcelRainfallSummaryCard
+        {
+            public FarmerParcelInfo Parcel { get; set; } = new();
+            public FiveYearRainfallReport Report { get; set; } = new();
+            public double EfektifDonum => Parcel.AlanDonum > 0
+                ? Parcel.AlanDonum
+                : (Parcel.AlanM2 > 0 ? Math.Round(Parcel.AlanM2 / 1000.0, 2) : 10.0);
+
+            public string CardHeader => $"🌱 {Parcel.DisplayLocation} • Tapu Alanı: {EfektifDonum} Dönüm ({(Parcel.AlanM2 > 0 ? Parcel.AlanM2 : EfektifDonum * 1000):N0} m²)";
+            public string CardSubCoord => $"Koordinat: {Parcel.Latitude:F4}° K, {Parcel.Longitude:F4}° D";
+            public string AvgMmText => $"{Report.FiveYearParcelAvgLitersPerM2:N1} L/m²";
+            public string VicinityAvgText => $"{Report.FiveYearVicinityAvgLitersPerM2:N1} L/m²";
+            public string AvgTonsText => $"{Report.FiveYearAverageParcelTons:N0} Ton/yıl";
         }
 
         // ==================== AGRICULTURAL WEATHER & EARLY WARNING ALERT HANDLERS ====================

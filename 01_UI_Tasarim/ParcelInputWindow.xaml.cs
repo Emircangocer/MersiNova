@@ -1,6 +1,8 @@
 ﻿using Microsoft.Web.WebView2.Core;
 using System;
+using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
@@ -10,11 +12,20 @@ namespace MersiNova
     public partial class ParcelInputWindow : Window
     {
         public FarmerParcelInfo? SelectedParcel { get; private set; }
+        public List<FarmerParcelInfo> SelectedParcels { get; private set; } = new();
         private bool _isWebViewReady = false;
 
-        public ParcelInputWindow()
+        public ParcelInputWindow(IEnumerable<FarmerParcelInfo>? existingParcels = null)
         {
             InitializeComponent();
+            if (existingParcels != null)
+            {
+                SelectedParcels = existingParcels.ToList();
+                if (SelectedParcels.Count > 0)
+                {
+                    SelectedParcel = SelectedParcels[0];
+                }
+            }
             Loaded += ParcelInputWindow_Loaded;
         }
 
@@ -24,12 +35,17 @@ namespace MersiNova
             ParcelMapWebView.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
             _isWebViewReady = true;
 
-            // Pencere ilk açıldığında varsayılan uydu haritasını yükle
-            RenderParcelMap(36.5900, 34.2826, null);
+            RefreshSelectedParcelsUI();
+
+            if (SelectedParcel != null)
+                RenderParcelMap(SelectedParcel.Latitude, SelectedParcel.Longitude, SelectedParcel);
+            else
+                RenderParcelMap(36.5900, 34.2826, null);
 
             IlComboBox.ItemsSource = TurkeyLocationService.GetCities();
             IlComboBox.SelectedItem = "Mersin";
         }
+
         private void IlComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (IlComboBox.SelectedItem is string selectedCity)
@@ -43,6 +59,7 @@ namespace MersiNova
                     IlceComboBox.SelectedIndex = 0;
             }
         }
+
         private async void IlceComboBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
         {
             if (IlComboBox.SelectedItem is string selectedCity && IlceComboBox.SelectedItem is string selectedDistrict)
@@ -62,6 +79,13 @@ namespace MersiNova
             }
         }
 
+        private double ParseAlanDonum()
+        {
+            string rawAlan = TxtAlan.Text.Replace(',', '.').Trim();
+            double.TryParse(rawAlan, NumberStyles.Any, CultureInfo.InvariantCulture, out double alan);
+            return alan > 0 ? alan : 10.0;
+        }
+
         private async void CoreWebView2_WebMessageReceived(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
             try
@@ -76,18 +100,26 @@ namespace MersiNova
 
                 if (clickedParcel != null && clickedParcel.IsOfficialTkgm)
                 {
+                    if (string.IsNullOrWhiteSpace(clickedParcel.Il)) clickedParcel.Il = IlComboBox.Text.Trim();
+                    if (string.IsNullOrWhiteSpace(clickedParcel.Ilce)) clickedParcel.Ilce = IlceComboBox.Text.Trim();
+
+                    if (clickedParcel.AlanM2 <= 0)
+                    {
+                        clickedParcel.AlanM2 = ParseAlanDonum() * 1000.0;
+                    }
+                    else
+                    {
+                        TxtAlan.Text = clickedParcel.AlanDonum.ToString(CultureInfo.InvariantCulture);
+                    }
+
                     SelectedParcel = clickedParcel;
-                    string il = IlComboBox.Text.Trim();
-                    string ilce = IlceComboBox.Text.Trim();
                     MahalleComboBox.Text = clickedParcel.Mahalle;
                     TxtAda.Text = clickedParcel.Ada;
                     TxtParsel.Text = clickedParcel.Parsel;
-                    string rawAlan = TxtAlan.Text.Replace(',', '.').Trim();
-                    double.TryParse(rawAlan, NumberStyles.Any, CultureInfo.InvariantCulture, out double alan);
-                    if (alan <= 0) alan = 10;
 
                     TxtStatus.Text = $"✅ Resmi TKGM Parseli Bulundu: {clickedParcel.DisplayLocation}";
                     TxtCoordDetail.Text = $"Tapu Alanı: {clickedParcel.AlanM2:N2} m² ({clickedParcel.AlanDonum} Dönüm) • Nitelik: {clickedParcel.Nitelik}";
+                    BtnListeyeEkle.IsEnabled = true;
                     BtnDevamEt.IsEnabled = true;
 
                     RenderParcelMap(clickedParcel.Latitude, clickedParcel.Longitude, clickedParcel);
@@ -112,22 +144,22 @@ namespace MersiNova
             BtnHaritadaBul.IsEnabled = false;
             TxtStatus.Text = "⏳ TKGM kadastro sunucusundan gerçek parsel sınırı çekiliyor...";
 
-            double.TryParse(TxtAlan.Text, NumberStyles.Any, CultureInfo.InvariantCulture, out double alan);
-            if (alan <= 0) alan = 10;
+            double alan = ParseAlanDonum();
 
             SelectedParcel = await ParcelService.ResolveParcelAsync(
                 IlComboBox.Text, IlceComboBox.Text, MahalleComboBox.Text, TxtAda.Text, TxtParsel.Text, alan);
 
-            if (SelectedParcel.IsOfficialTkgm)
+            if (SelectedParcel.IsOfficialTkgm && SelectedParcel.AlanDonum > 0)
             {
                 TxtAlan.Text = SelectedParcel.AlanDonum.ToString(CultureInfo.InvariantCulture);
                 TxtStatus.Text = $"✅ Resmi TKGM Parseli Doğrulandı: {SelectedParcel.DisplayLocation}";
-                TxtCoordDetail.Text = $"Gerçek Tapu Alanı: {SelectedParcel.AlanM2:N2} m² ({SelectedParcel.AlanDonum} Dönüm) • Nitelik: {SelectedParcel.Nitelik}\nKoordinat: {SelectedParcel.Latitude:F5}° K, {SelectedParcel.Longitude:F5}° D";
+                TxtCoordDetail.Text = $"Gerçek Tapu Alanı: {SelectedParcel.AlanM2:N2} m² ({SelectedParcel.AlanDonum} Dönüm) • Nitelik: {SelectedParcel.Nitelik}";
             }
             else
             {
+                if (SelectedParcel.AlanM2 <= 0) SelectedParcel.AlanM2 = alan * 1000.0;
                 TxtStatus.Text = $"📍 Mahalle Merkezi Gösteriliyor: {SelectedParcel.DisplayLocation}";
-                TxtCoordDetail.Text = "TKGM sunucusu doğrudan yanıt vermedi. Uydu haritasında tarlanızın üzerine doğrudan tıklayarak gerçek sınırını seçebilirsiniz.";
+                TxtCoordDetail.Text = "TKGM sunucusu doğrudan yanıt vermedi. Uydu haritasında tarlanızın üzerine tıklayarak gerçek sınırını seçebilirsiniz.";
             }
 
             if (_isWebViewReady)
@@ -136,12 +168,77 @@ namespace MersiNova
             }
 
             BtnHaritadaBul.IsEnabled = true;
+            BtnListeyeEkle.IsEnabled = true;
             BtnDevamEt.IsEnabled = true;
+        }
+
+        private void BtnListeyeEkle_Click(object sender, RoutedEventArgs e)
+        {
+            if (SelectedParcel == null) return;
+
+            // Kullanıcının Alan kutusunda yaptığı son değişikliği uygula
+            double guncelAlan = ParseAlanDonum();
+            if (SelectedParcel.AlanM2 <= 0 || Math.Abs(SelectedParcel.AlanDonum - guncelAlan) > 0.01)
+            {
+                SelectedParcel.AlanM2 = guncelAlan * 1000.0;
+            }
+
+            bool zatenVar = SelectedParcels.Any(p =>
+                p.Il.Equals(SelectedParcel.Il, StringComparison.OrdinalIgnoreCase) &&
+                p.Ilce.Equals(SelectedParcel.Ilce, StringComparison.OrdinalIgnoreCase) &&
+                p.Ada == SelectedParcel.Ada &&
+                p.Parsel == SelectedParcel.Parsel);
+
+            if (zatenVar)
+            {
+                MessageBox.Show("Bu Ada/Parsel zaten listenizde ekli.", "Bilgi");
+                return;
+            }
+
+            SelectedParcels.Add(SelectedParcel);
+            RefreshSelectedParcelsUI();
+            TxtStatus.Text = $"➕ Eklendi: {SelectedParcel.DisplayLocation} ({SelectedParcel.AlanDonum} Dönüm)";
+        }
+
+        private void BtnSeciliSil_Click(object sender, RoutedEventArgs e)
+        {
+            int idx = LstSelectedParcels.SelectedIndex;
+            if (idx >= 0 && idx < SelectedParcels.Count)
+            {
+                SelectedParcels.RemoveAt(idx);
+                RefreshSelectedParcelsUI();
+            }
+        }
+
+        private void RefreshSelectedParcelsUI()
+        {
+            LstSelectedParcels.Items.Clear();
+            for (int i = 0; i < SelectedParcels.Count; i++)
+            {
+                var p = SelectedParcels[i];
+                double donum = p.AlanDonum > 0 ? p.AlanDonum : Math.Round(p.AlanM2 / 1000.0, 2);
+                LstSelectedParcels.Items.Add($"{i + 1}. {p.DisplayLocation} — {donum} Dönüm");
+            }
+
+            TxtAddedParcelsHeader.Text = $"📋 Seçili Tarlalarım ({SelectedParcels.Count} Adet)";
+            BtnDevamEt.IsEnabled = SelectedParcels.Count > 0 || SelectedParcel != null;
+            BtnDevamEt.Content = SelectedParcels.Count > 1
+                ? $"✅ {SelectedParcels.Count} Parseli Onayla ve Devam Et →"
+                : "✅ Seçili Parseli Onayla ve Devam Et →";
         }
 
         private void BtnDevamEt_Click(object sender, RoutedEventArgs e)
         {
-            if (SelectedParcel == null) return;
+            if (SelectedParcels.Count == 0 && SelectedParcel != null)
+            {
+                double guncelAlan = ParseAlanDonum();
+                if (SelectedParcel.AlanM2 <= 0) SelectedParcel.AlanM2 = guncelAlan * 1000.0;
+                SelectedParcels.Add(SelectedParcel);
+            }
+
+            if (SelectedParcels.Count == 0) return;
+
+            SelectedParcel = SelectedParcels[0];
             DialogResult = true;
             Close();
         }

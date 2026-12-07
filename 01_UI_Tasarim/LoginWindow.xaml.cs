@@ -425,13 +425,15 @@ namespace MersiNova
             var parcelWin = new ParcelInputWindow();
             parcelWin.Owner = this;
 
-            if (parcelWin.ShowDialog() == true && parcelWin.SelectedParcel != null)
+            if (parcelWin.ShowDialog() == true && parcelWin.SelectedParcels.Count > 0)
             {
-                ConfirmedParcel = parcelWin.SelectedParcel;
-                MainWindow.ActiveFarmerParcel = parcelWin.SelectedParcel;
-                ConfirmedLocation = parcelWin.SelectedParcel.DisplayLocation;
-                ConfirmedLatitude = parcelWin.SelectedParcel.Latitude;
-                ConfirmedLongitude = parcelWin.SelectedParcel.Longitude;
+                var ilkParsel = parcelWin.SelectedParcels[0];
+                ConfirmedParcel = ilkParsel;
+                MainWindow.ActiveFarmerParcel = ilkParsel;
+                MainWindow.ActiveFarmerParcels = parcelWin.SelectedParcels;
+                ConfirmedLocation = ilkParsel.DisplayLocation;
+                ConfirmedLatitude = ilkParsel.Latitude;
+                ConfirmedLongitude = ilkParsel.Longitude;
 
                 try
                 {
