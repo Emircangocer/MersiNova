@@ -1,0 +1,37 @@
+name: Otonom Tarimsal Destek Guncelleyici
+
+on:
+  schedule:
+    # Her gece Türkiye saatiyle 03:00'te (UTC 00:00) otomatik çalışır
+    - cron: '0 0 * * *'
+  workflow_dispatch: # GitHub üzerinden istediğin an tek tıkla manuel tetiklemek için
+
+permissions:
+  contents: write
+
+jobs:
+  update-supports:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Repoyu Cek
+        uses: actions/checkout@v4
+
+      - name: Python Kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Gerekli Kutuphaneleri Yukle
+        run: pip install beautifulsoup4 google-generativeai
+
+      - name: Destek Botunu Calistir
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: python 04_Assets_ve_Scriptler/update_supports.py
+
+      - name: Degisiklik Varsa GitHuba Kaydet
+        run: |
+          git config --local user.email "bot@mersinova.local"
+          git config --local user.name "MersiNova Destek Botu"
+          git add 04_Assets_ve_Scriptler/destekler_2026.json
+          git diff --quiet && git diff --staged --quiet || (git commit -m "chore(bot): Tarimsal destek takvimi otomatik guncellendi" && git push)
