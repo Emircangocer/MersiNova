@@ -31,7 +31,7 @@ namespace MersiNova
         public string CurrentLocation { get; private set; } = "Mersin / Erdemli - Limonlu Mahallesi";
         public double CurrentLatitude { get; private set; } = 36.6025;
         public double CurrentLongitude { get; private set; } = 34.3142;
-        public static List<FarmerParcelInfo> ActiveFarmerParcels { get; set; } = new();
+
         private readonly WeatherService _weather = new();
         private WeatherData? _currentWeatherData;
 
@@ -41,7 +41,6 @@ namespace MersiNova
         private System.Windows.Threading.DispatcherTimer? _sampleToastTimer;
         private int _sampleToastSecondsLeft = 10;
         private string _lastVoiceText = "";
-        public static FarmerParcelInfo? ActiveFarmerParcel { get; set; }
         private static readonly Random _waveRng = new();
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
@@ -125,9 +124,6 @@ namespace MersiNova
 
             // Load Real Meteorological Live Weather & 7-Day Forecast from MGM/Open-Meteo
             await LoadLiveWeatherAsync();
-            // Load Real Meteorological Live Weather & 7-Day Forecast from MGM/Open-Meteo
-            await LoadLiveWeatherAsync();
-            await LoadFiveYearParcelRainfallAsync();
 
             // Load default Lemon sample
             string sampleLimon = System.IO.Path.Combine(App.SamplesDirectory, "limon.jpg");
@@ -144,73 +140,18 @@ namespace MersiNova
                 LoadImage(sampleLimon);
             }
 
-            // Welcome greeting: MersiNova introduces herself with user requested greeting
-            await Task.Delay(400);
+            // Welcome greeting: When application opens, MersiNova ONLY speaks:
+            // "Merhaba ben MersiNova, bir yapay zekayım. Sana nasıl yardımcı olabilirim?"
+            // And absolutely no unsolicited reading of parsel/weather info!
+            await Task.Delay(350);
 
-            string weatherSummary = _currentWeatherData != null 
-                ? $"Şu an `{_currentWeatherData.CurrentTemp:F1}°C`, `{_currentWeatherData.CurrentWeatherDescription}` ({_currentWeatherData.CurrentWeatherIcon}), Nem: `%{_currentWeatherData.CurrentHumidity:F0}`."
-                : "Canlı meteoroloji uydusuna bağlanıldı.";
+            string welcomeText = $"👋 **Merhaba Sayın {CurrentUsername.ToUpper()}!**\n" +
+                                 $"Ben MersiNova, narenciye ve akıllı tarım yapay zekanızım. Sana nasıl yardımcı olabilirim?\n\n" +
+                                 $"💡 *Sesli dinlemek istediğiniz analiz, reçete ve meteoroloji raporları için kartların üzerindeki **🔊 Ses** simgesine dokunabilirsiniz.*";
 
-            string welcomeText = $"🍋🍊 **Hoş Geldiniz Sayın {CurrentUsername.ToUpper()}!**\n" +
-                                 $"Ben yapay zeka asistanınızım. MersiNova akıllı tarım ve narenciye sisteminize hoş geldiniz!\n\n" +
-                                 $"📍 **Kayıtlı Parseliniz:** `{CurrentLocation}`\n" +
-                                 $"🌤️ **Canlı Meteoroloji:** {weatherSummary} (Dolu veya zararlı aşırı yağış riski bulunmuyor, hava emniyetli)\n\n" +
-                                 $"Limon ve portakal fotoğraflarınızı yükleyerek anlık hastalık teşhisi yapabilir, **'🌾 Rekolte'** sekmesinden tonaj ve gelir hesabı çıkarabilir veya **'🎙️ MersiNova\'yı Dinle'** ile benimle doğrudan sesli konuşabilirsiniz! Bereketli ve bol kazançlı bir sezon dilerim! 🌱✨";
+            string spokenWelcome = "Merhaba ben MersiNova, bir yapay zekayım. Sana nasıl yardımcı olabilirim?";
 
-            string spokenWelcome = $"Hoş geldiniz Sayın {CurrentUsername}! Ben yapay zeka asistanınızım. MersiNova akıllı tarım ve narenciye sisteminize hoş geldiniz! {CurrentLocation} parseliniz için canlı meteoroloji ve yapay zeka modellerimiz hazır. Bugün bahçenizde hava şartları gayet elverişli ve emniyetli görünüyor; dolu veya aşırı sağanak riski bulunmuyor. Teşhis, sulama, rekolte tahmini ve bahçe bakımınızda size yardımcı olmaktan mutluluk duyarım. Bereketli ve harika bir gün dilerim!";
-
-            AddBotMessage(welcomeText, speak: true, speechContent: spokenWelcome);
-
-        }
-        private async Task LoadFiveYearParcelRainfallAsync()
-        {
-            try
-            {
-                var targetParcels = ActiveFarmerParcels != null && ActiveFarmerParcels.Count > 0
-                    ? ActiveFarmerParcels
-                    : new List<FarmerParcelInfo>
-                    {
-                ActiveFarmerParcel ?? new FarmerParcelInfo
-                {
-                    Il = "Mersin",
-                    Ilce = "Erdemli",
-                    Mahalle = CurrentLocation,
-                    Ada = "-",
-                    Parsel = "-",
-                    AlanM2 = 10000,
-                    Latitude = CurrentLatitude,
-                    Longitude = CurrentLongitude
-                }
-                    };
-
-                TxtRainParcelSubtitle.Text = $"⏳ Seçili {targetParcels.Count} parsel için son 5 yılın meteoroloji arşiv verileri paralel olarak çekiliyor...";
-
-                var cards = await RainfallHistoryService.GetMultiParcelRainfallAsync(targetParcels);
-                MultiParcelRainfallItemsControl.ItemsSource = cards;
-
-                double toplamDonum = cards.Sum(c => c.EfektifDonum);
-                double toplamYillikTon = cards.Sum(c => c.Report.FiveYearAverageParcelTons);
-
-                TxtRainParcelSubtitle.Text = $"✅ Toplam {cards.Count} Parsel Analiz Edildi • Toplam Arazi: {toplamDonum:N2} Dönüm • Tüm Tarlalara Düşen Ort. Yıllık Su: {toplamYillikTon:N0} Ton/yıl";
-            }
-            catch (Exception ex)
-            {
-                TxtRainParcelSubtitle.Text = $"⚠️ Geçmiş yağış verisi alınamadı: {ex.Message}";
-            }
-        }
-        public class ParcelRainfallSummaryCard
-        {
-            public FarmerParcelInfo Parcel { get; set; } = new();
-            public FiveYearRainfallReport Report { get; set; } = new();
-            public double EfektifDonum => Parcel.AlanDonum > 0
-                ? Parcel.AlanDonum
-                : (Parcel.AlanM2 > 0 ? Math.Round(Parcel.AlanM2 / 1000.0, 2) : 10.0);
-
-            public string CardHeader => $"🌱 {Parcel.DisplayLocation} • Tapu Alanı: {EfektifDonum} Dönüm ({(Parcel.AlanM2 > 0 ? Parcel.AlanM2 : EfektifDonum * 1000):N0} m²)";
-            public string CardSubCoord => $"Koordinat: {Parcel.Latitude:F4}° K, {Parcel.Longitude:F4}° D";
-            public string AvgMmText => $"{Report.FiveYearParcelAvgLitersPerM2:N1} L/m²";
-            public string VicinityAvgText => $"{Report.FiveYearVicinityAvgLitersPerM2:N1} L/m²";
-            public string AvgTonsText => $"{Report.FiveYearAverageParcelTons:N0} Ton/yıl";
+            AddBotMessage(welcomeText, speak: true, speechContent: spokenWelcome, isWelcome: true);
         }
 
         // ==================== AGRICULTURAL WEATHER & EARLY WARNING ALERT HANDLERS ====================
@@ -474,7 +415,6 @@ namespace MersiNova
         private async void RefreshWeather_Click(object sender, RoutedEventArgs e)
         {
             await LoadLiveWeatherAsync();
-            await LoadFiveYearParcelRainfallAsync();
         }
 
         private void SpeakWeatherReport_Click(object sender, RoutedEventArgs e)
@@ -490,8 +430,6 @@ namespace MersiNova
         {
             try
             {
-                // Arka planda 5 yıllık parsel yağış verisini beklemeden başlat (önbelleğe alır)
-                _ = LoadFiveYearParcelRainfallAsync();
                 _currentWeatherData = await _weather.GetWeatherAsync(CurrentLatitude, CurrentLongitude, CurrentLocation);
 
                 // Update Header Badges & Ticker
@@ -591,17 +529,6 @@ namespace MersiNova
                         WeatherAdviceTitle.Text = "METEOROLOJİK DEĞERLENDİRME: HAVA ŞARTLARI EMNİYETLİ";
                         WeatherAdviceTitle.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
                         WeatherAdviceDetailText.Text = $"📍 {_currentWeatherData.LocationName} bölgesinde narenciyeye zarar verebilecek dolu, fırtına veya aşırı sağanak yağış riski bulunmamaktadır. Hava şartları sulama, gübreleme ve rutin bahçe bakımı için tamamen elverişli ve emniyetli seyretmektedir.";
-                    }
-                    // Afet Radarı kartını erken uyarı kutusuyla senkronize et
-                    if (WeatherAdviceDetailText.Text.Contains("şiddetli yağış") || WeatherAdviceDetailText.Text.Contains("Don riski") || WeatherAdviceDetailText.Text.Contains("dolu"))
-                    {
-                        HeroRiskText.Text = "Yağış / Hava Riski";
-                        HeroRiskText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xAB, 0x00));
-                    }
-                    else
-                    {
-                        HeroRiskText.Text = "Risk Yok (Emniyetli)";
-                        HeroRiskText.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
                     }
                 }
 
@@ -1134,8 +1061,8 @@ namespace MersiNova
             LiveVoiceStatusText.Text = "🌿 MersiNova Kaynakları Sentezledi & Cevaplıyor...";
             VoiceOrbIcon.Text = "🔊";
 
-            // Add MersiNova turn with authentic Turkish speech
-            AddVoiceDialogueTurn("🌿 MersiNova (Yapay Zeka Asistanı)", replyText, isUser: false, speak: true, speechContent: speechText);
+            // Add MersiNova turn - speech only plays when user touches the 🔊 listen button
+            AddVoiceDialogueTurn("🌿 MersiNova (Yapay Zeka Asistanı)", replyText, isUser: false, speak: false, speechContent: speechText);
         }
 
         private void AddVoiceDialogueTurn(string sender, string message, bool isUser, bool speak = false, string? speechContent = null)
@@ -1204,7 +1131,6 @@ namespace MersiNova
         private void ClearVoiceDialogue_Click(object sender, RoutedEventArgs e)
         {
             VoiceDialoguePanel.Children.Clear();
-            GeminiAgriBrain.ClearHistory();
         }
 
         private void AnimateVoiceOrb()
@@ -1360,7 +1286,6 @@ namespace MersiNova
                 VoiceStatusText.Text = "MersiNova: Açık";
                 VoiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
                 VoiceIcon.Text = "🔊";
-                _speech.SpeakAsync("MersiNova sesli asistan aktif edildi.");
             }
             else
             {
@@ -1368,6 +1293,19 @@ namespace MersiNova
                 VoiceStatusText.Text = "MersiNova: Sessiz";
                 VoiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
                 VoiceIcon.Text = "🔇";
+            }
+        }
+
+        private void SpeakPrescription_Click(object sender, RoutedEventArgs e)
+        {
+            if (_lastResult != null)
+            {
+                string text = $"Narenciye teşhis ve reçete raporu: {_lastResult.DetectedDisease}. {_lastResult.DiseasePrescription} Sulama tavsiyesi: {_lastResult.WaterRecommendation} Gübre ve ilaçlama takvimi: {_lastResult.PesticideRecommendation}";
+                _speech.SpeakAsync(text);
+            }
+            else
+            {
+                _speech.SpeakAsync("Henüz bir narenciye analizi yapılmadı. Lütfen sol panelden fotoğraf seçerek Analiz Et butonuna dokununuz.");
             }
         }
 
@@ -1613,8 +1551,8 @@ namespace MersiNova
                 var anim = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(450));
                 ResultCard.BeginAnimation(OpacityProperty, anim);
 
-                // Bot Chat Dialogue & Female Speech Synthesis
-                AddBotMessage(result.ChatSummary, speak: true, speechContent: result.SpeechText);
+                // Bot Chat Dialogue (Do NOT speak automatically, user can tap 🔊 button to listen)
+                AddBotMessage(result.ChatSummary, speak: false, speechContent: result.SpeechText);
 
                 // Save to SQLite Database
                 _db.SaveAnalysis(result, _currentImagePath, "Saha / Sera Parseli A-1");
@@ -1720,7 +1658,7 @@ namespace MersiNova
             var (replyText, speechText) = await _ai.ChatAsync(query, _currentImagePath);
             ShowTyping(false);
 
-            AddBotMessage(replyText, speak: true, speechContent: speechText);
+            AddBotMessage(replyText, speak: false, speechContent: speechText);
         }
 
         private void AddUserMessage(string text)
@@ -1730,19 +1668,19 @@ namespace MersiNova
             ScrollToBottom();
         }
 
-        private void AddBotMessage(string text, bool speak = false, string? speechContent = null)
+        private void AddBotMessage(string text, bool speak = false, string? speechContent = null, bool isWelcome = false)
         {
-            var bubble = CreateBubble(text, isUser: false);
+            var bubble = CreateBubble(text, isUser: false, speechContent: speechContent);
             ChatPanel.Children.Add(bubble);
             ScrollToBottom();
 
             if (speak)
             {
-                _speech.SpeakAsync(speechContent ?? text);
+                _speech.SpeakAsync(speechContent ?? text, isWelcome: isWelcome);
             }
         }
 
-        private UIElement CreateBubble(string text, bool isUser)
+        private UIElement CreateBubble(string text, bool isUser, string? speechContent = null)
         {
             var wrapper = new Grid { Margin = new Thickness(0, 5, 0, 5) };
 
@@ -1794,16 +1732,19 @@ namespace MersiNova
                 var listenBtn = new Button
                 {
                     Content = "🔊 MersiNova'yı Dinle",
-                    Background = Brushes.Transparent,
-                    BorderThickness = new Thickness(0),
+                    Background = new SolidColorBrush(Color.FromArgb(0x25, 0x00, 0xE6, 0x76)),
+                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76)),
+                    BorderThickness = new Thickness(1),
                     Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76)),
-                    FontSize = 10.5,
-                    FontWeight = FontWeights.SemiBold,
+                    FontSize = 11,
+                    FontWeight = FontWeights.Bold,
                     HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 6, 0, 0),
+                    Margin = new Thickness(0, 8, 0, 0),
+                    Padding = new Thickness(10, 4, 10, 4),
                     Cursor = Cursors.Hand
                 };
-                listenBtn.Click += (s, e) => _speech.SpeakAsync(text);
+                string textToSpeak = speechContent ?? text;
+                listenBtn.Click += (s, e) => _speech.SpeakAsync(textToSpeak);
                 stack.Children.Add(listenBtn);
             }
 
