@@ -1,0 +1,52 @@
+[
+  {
+    "Id": 1,
+    "DestekAdi": "Temel Destek (Mazot ve Gübre Desteği)",
+    "Kategori": "Tüm Ürünler (Narenciye / Açık Tarla)",
+    "BaslangicTarihi": "2026-10-01",
+    "BitisTarihi": "2026-12-20",
+    "BirimDestekTutari": 488.0,
+    "BasvuruYeri": "e-Devlet / İlçe Tarım ve Orman Müdürlüğü (ÇKS)",
+    "Aciklama": "ÇKS kaydı aktif olan üreticilere parsel alanına göre dekara ödenen temel girdi desteğidir."
+  },
+  {
+    "Id": 2,
+    "DestekAdi": "İyi Tarım Uygulamaları (İTU) Desteği - Narenciye",
+    "Kategori": "Narenciye & Meyvecilik",
+    "BaslangicTarihi": "2026-11-15",
+    "BitisTarihi": "2026-12-23",
+    "BirimDestekTutari": 350.0,
+    "BasvuruYeri": "Yetkilendirilmiş Kontrol ve Sertifikasyon Kuruluşları / İlçe Tarım",
+    "Aciklama": "Bireysel veya grup sertifikası ile iyi tarım standartlarında üretim yapan bahçelere verilir."
+  },
+  {
+    "Id": 3,
+    "DestekAdi": "Biyolojik ve Biyoteknik Mücadele Desteği",
+    "Kategori": "Narenciye & Örtü Altı",
+    "BaslangicTarihi": "2026-09-01",
+    "BitisTarihi": "2026-12-31",
+    "BirimDestekTutari": 620.0,
+    "BasvuruYeri": "İl / İlçe Tarım ve Orman Müdürlüğü",
+    "Aciklama": "Akdeniz meyve sineği ve zararlılarla kimyasal yerine tuzak/faydalı böcek kullanan üreticilere ödenir."
+  },
+  {
+    "Id": 4,
+    "DestekAdi": "Sertifikalı Fidan / Bahçe Tesisi Desteği",
+    "Kategori": "Meyvecilik & Narenciye",
+    "BaslangicTarihi": "2026-11-01",
+    "BitisTarihi": "2027-02-28",
+    "BirimDestekTutari": 1250.0,
+    "BasvuruYeri": "İlçe Tarım ve Orman Müdürlüğü",
+    "Aciklama": "Standart veya sertifikalı fidanlarla yeni bahçe tesis eden çiftçilere verilen yatırımsal destektir."
+  },
+  {
+    "Id": 5,
+    "DestekAdi": "Toprak Analizi Desteği",
+    "Kategori": "Tüm Parseller (50 Da ve Üzeri)",
+    "BaslangicTarihi": "2026-10-15",
+    "BitisTarihi": "2027-03-31",
+    "BirimDestekTutari": 150.0,
+    "BasvuruYeri": "Yetkili Toprak Analiz Laboratuvarları / ÇKS",
+    "Aciklama": "Yetkili laboratuvarlarda yaptırılan toprak analizleri için analiz başına ödenen destek tutarıdır."
+  }
+]
