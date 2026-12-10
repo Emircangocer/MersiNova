@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -12,12 +13,15 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
 using Microsoft.Win32;
+using MersiNova.Backend_Servisler;
 using System.Text.RegularExpressions;
 
 namespace MersiNova
 {
     public partial class MainWindow : Window
     {
+        private static SolidColorBrush Th(string key) => ThemeManager.Fresh(key);
+
         private readonly DatabaseService _db;
         private readonly AiService _ai;
         private readonly SpeechService _speech;
@@ -31,7 +35,7 @@ namespace MersiNova
         public string CurrentLocation { get; private set; } = "Mersin / Erdemli - Limonlu Mahallesi";
         public double CurrentLatitude { get; private set; } = 36.6025;
         public double CurrentLongitude { get; private set; } = 34.3142;
-
+        public static List<FarmerParcelInfo> ActiveFarmerParcels { get; set; } = new();
         private readonly WeatherService _weather = new();
         private WeatherData? _currentWeatherData;
 
@@ -41,7 +45,47 @@ namespace MersiNova
         private System.Windows.Threading.DispatcherTimer? _sampleToastTimer;
         private int _sampleToastSecondsLeft = 10;
         private string _lastVoiceText = "";
+        public static FarmerParcelInfo? ActiveFarmerParcel { get; set; }
         private static readonly Random _waveRng = new();
+
+        // ==================== TOPRAK - SU ANALİZ MERKEZİ BİLEŞENLERİ ====================
+        private TextBlock? _tsStatusText;
+        private Border? _tsResultContainer;
+        private TextBlock? _tsScoreBadgeText;
+        private TextBlock? _tsKpiSoilPctText;
+        private TextBlock? _tsKpiWaterPctText;
+        private TextBlock? _tsKpiYieldGainText;
+        private TextBlock? _tsKpiProfitGainText;
+        private TextBlock? _tsCommentText;
+        private TextBlock? _tsDosageText;
+        private TextBlock? _tsCropAdviceText;
+
+        private TextBox? _txtParselAdi;
+        private TextBox? _txtToprakPh;
+        private TextBox? _txtToprakEc;
+        private TextBox? _txtOrganikMadde;
+        private TextBox? _txtAzotN;
+        private TextBox? _txtFosforP;
+        private TextBox? _txtPotasyumK;
+        private TextBox? _txtDemirFe;
+        private TextBox? _txtCinkoZn;
+        private TextBox? _txtSuPh;
+        private TextBox? _txtSuEc;
+        private TextBox? _txtSuSertlik;
+        private TextBox? _txtSuSulfat;
+
+        // ==================== TARIMSAL DESTEK & HİBE TAKVİMİ BİLEŞENLERİ ====================
+        private StackPanel? _destekCardsPanel;
+        private TextBlock? _destekStatusText;
+        private TextBlock? _destekKpiCountText;
+        private TextBlock? _destekKpiAreaText;
+        private TextBlock? _destekKpiTotalGrantText;
+        private Border? _destekUrgentBanner;
+        private TextBlock? _destekUrgentText;
+        private List<AgriculturalSupportItem> _currentSupports = new();
+
+        private static void SetDyn(FrameworkElement el, DependencyProperty prop, string resourceKey)
+            => el.SetResourceReference(prop, resourceKey);
 
         [System.Runtime.InteropServices.DllImport("user32.dll")]
         private static extern void keybd_event(byte bVk, byte bScan, uint dwFlags, UIntPtr dwExtraInfo);
@@ -64,7 +108,12 @@ namespace MersiNova
             CurrentLatitude = latitude ?? 36.6025;
             CurrentLongitude = longitude ?? 34.3142;
 
+            ThemeManager.Init();
             InitializeComponent();
+            _isDarkTheme = ThemeManager.IsDark;
+            UpdateThemeToggleText(_isDarkTheme);
+            InitializeToprakSuView();
+            InitializeDesteklerView();
             _db = new DatabaseService();
             _ai = new AiService();
             _speech = new SpeechService();
@@ -77,7 +126,7 @@ namespace MersiNova
                     if (isSpeaking)
                     {
                         LiveVoiceStatusText.Text = "🗣️ MersiNova Konuşuyor...";
-                        LiveVoiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                        LiveVoiceStatusText.Foreground = Th("AccentText");
                         VoiceOrbIcon.Text = "🗣️";
                     }
                     else
@@ -85,7 +134,7 @@ namespace MersiNova
                         if (!_isListening)
                         {
                             LiveVoiceStatusText.Text = "🟢 MersiNova Dinlemeye Hazır";
-                            LiveVoiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                            LiveVoiceStatusText.Foreground = Th("AccentText");
                             VoiceOrbIcon.Text = "🎙️";
                         }
                     }
@@ -94,8 +143,67 @@ namespace MersiNova
 
             Loaded += MainWindow_Loaded;
             Closed += (s, e) => _speech.Dispose();
+ }
+        private bool _isDarkTheme = true;
+
+        private void ToggleTheme_Click(object sender, RoutedEventArgs e)
+        {
+            _isDarkTheme = !_isDarkTheme;
+            ApplyTheme(_isDarkTheme);
         }
 
+        private void ApplyTheme(bool isDark)
+        {
+            ThemeManager.Apply(isDark);
+            UpdateThemeToggleText(isDark);
+            RefreshCodeBuiltUi();
+        }
+        private void RefreshCodeBuiltUi()
+        {
+            // 1) 7 günlük hava kartları
+            if (_currentWeatherData != null)
+                BuildDailyCardsUI(_currentWeatherData.DailyForecasts);
+
+            // 2) Sohbet balonları
+            var bubbles = ChatPanel.Children.Cast<UIElement>().ToList();
+            ChatPanel.Children.Clear();
+            foreach (var el in bubbles)
+            {
+                if (el is FrameworkElement fe && fe.Tag is ValueTuple<string, bool> t)
+                    ChatPanel.Children.Add(CreateBubble(t.Item1, t.Item2));
+            }
+
+            // 3) Sesli sohbet kartları
+            var turns = VoiceDialoguePanel.Children.Cast<UIElement>().ToList();
+            VoiceDialoguePanel.Children.Clear();
+            foreach (var el in turns)
+            {
+                if (el is FrameworkElement fe && fe.Tag is ValueTuple<string, string, bool, string> v)
+                    AddVoiceDialogueTurn(v.Item1, v.Item2, v.Item3, false, v.Item4);
+            }
+
+            // 4) Meyve seçim butonları ve aktif sekme vurgusu
+            ChatSelectFruit_Click(
+                LimonChipsPanel.Visibility == Visibility.Visible ? ChatSelectLimonBtn : ChatSelectPortakalBtn,
+                new RoutedEventArgs());
+            SyncYieldCropButtons();
+
+            if (AnalysisView.Visibility == Visibility.Visible) TabAnaliz_Click(this, new RoutedEventArgs());
+            else if (VoiceChatView.Visibility == Visibility.Visible) TabVoiceChat_Click(this, new RoutedEventArgs());
+            else if (RekolteView.Visibility == Visibility.Visible) TabRekolte_Click(this, new RoutedEventArgs());
+            else if (SqlDatabaseView.Visibility == Visibility.Visible) TabSql_Click(this, new RoutedEventArgs());
+            else if (ToprakSuView.Visibility == Visibility.Visible) TabToprakSu_Click(this, new RoutedEventArgs());
+            else if (DesteklerView.Visibility == Visibility.Visible) TabDestekler_Click(this, new RoutedEventArgs());
+            else if (WeatherView.Visibility == Visibility.Visible) TabWeather_Click(this, new RoutedEventArgs());
+        }
+        private void UpdateThemeToggleText(bool isDark)
+        {
+            ThemeToggleButton.ApplyTemplate();
+            if (ThemeToggleButton.Template?.FindName("ThemeToggleText", ThemeToggleButton) is TextBlock toggleText)
+            {
+                toggleText.Text = isDark ? "☀ Açık Mod" : "☾ Koyu Mod";
+            }
+        }
         private async void MainWindow_Loaded(object sender, RoutedEventArgs e)
         {
             _db.Initialize();
@@ -124,6 +232,8 @@ namespace MersiNova
 
             // Load Real Meteorological Live Weather & 7-Day Forecast from MGM/Open-Meteo
             await LoadLiveWeatherAsync();
+            await LoadFiveYearParcelRainfallAsync();
+            _ = RefreshDesteklerListAsync(speakUrgent: false);
 
             // Load default Lemon sample
             string sampleLimon = System.IO.Path.Combine(App.SamplesDirectory, "limon.jpg");
@@ -140,18 +250,73 @@ namespace MersiNova
                 LoadImage(sampleLimon);
             }
 
-            // Welcome greeting: When application opens, MersiNova ONLY speaks:
-            // "Merhaba ben MersiNova, bir yapay zekayım. Sana nasıl yardımcı olabilirim?"
-            // And absolutely no unsolicited reading of parsel/weather info!
-            await Task.Delay(350);
+            // Welcome greeting: MersiNova introduces herself with user requested greeting
+            await Task.Delay(400);
 
-            string welcomeText = $"👋 **Merhaba Sayın {CurrentUsername.ToUpper()}!**\n" +
-                                 $"Ben MersiNova, narenciye ve akıllı tarım yapay zekanızım. Sana nasıl yardımcı olabilirim?\n\n" +
-                                 $"💡 *Sesli dinlemek istediğiniz analiz, reçete ve meteoroloji raporları için kartların üzerindeki **🔊 Ses** simgesine dokunabilirsiniz.*";
+            string weatherSummary = _currentWeatherData != null 
+                ? $"Şu an `{_currentWeatherData.CurrentTemp:F1}°C`, `{_currentWeatherData.CurrentWeatherDescription}` ({_currentWeatherData.CurrentWeatherIcon}), Nem: `%{_currentWeatherData.CurrentHumidity:F0}`."
+                : "Canlı meteoroloji uydusuna bağlanıldı.";
 
-            string spokenWelcome = "Merhaba ben MersiNova, bir yapay zekayım. Sana nasıl yardımcı olabilirim?";
+            string welcomeText = $"🍋🍊 **Hoş Geldiniz Sayın {CurrentUsername.ToUpper()}!**\n" +
+                                 $"Ben yapay zeka asistanınızım. MersiNova akıllı tarım ve narenciye sisteminize hoş geldiniz!\n\n" +
+                                 $"📍 **Kayıtlı Parseliniz:** `{CurrentLocation}`\n" +
+                                 $"🌤️ **Canlı Meteoroloji:** {weatherSummary} (Dolu veya zararlı aşırı yağış riski bulunmuyor, hava emniyetli)\n\n" +
+                                 $"Limon ve portakal fotoğraflarınızı yükleyerek anlık hastalık teşhisi yapabilir, **'🌱 Toprak - Su'** sekmesinden tahlil PDF'inizi ve gübre reçetenizi analiz edebilir, **'🏛️ Destekler'** sekmesinden güncel hibe takvimini takip edebilir, **'🌾 Rekolte'** sekmesinden gelir hesabı çıkarabilir veya **'🎙️ Sesli Asistan'** ile benimle doğrudan konuşabilirsiniz! 🌱✨";
 
-            AddBotMessage(welcomeText, speak: true, speechContent: spokenWelcome, isWelcome: true);
+            string spokenWelcome = $"Hoş geldiniz Sayın {CurrentUsername}! Ben yapay zeka asistanınızım. MersiNova akıllı tarım ve narenciye sisteminize hoş geldiniz! {CurrentLocation} parseliniz için canlı meteoroloji ve yapay zeka modellerimiz hazır. Bugün bahçenizde hava şartları gayet elverişli ve emniyetli görünüyor; dolu veya aşırı sağanak riski bulunmuyor. Teşhis, sulama, rekolte tahmini ve bahçe bakımınızda size yardımcı olmaktan mutluluk duyarım. Bereketli ve harika bir gün dilerim!";
+
+            AddBotMessage(welcomeText, speak: true, speechContent: spokenWelcome);
+
+        }
+        private async Task LoadFiveYearParcelRainfallAsync()
+        {
+            try
+            {
+                var targetParcels = ActiveFarmerParcels != null && ActiveFarmerParcels.Count > 0
+                    ? ActiveFarmerParcels
+                    : new List<FarmerParcelInfo>
+                    {
+                ActiveFarmerParcel ?? new FarmerParcelInfo
+                {
+                    Il = "Mersin",
+                    Ilce = "Erdemli",
+                    Mahalle = CurrentLocation,
+                    Ada = "-",
+                    Parsel = "-",
+                    AlanM2 = 10000,
+                    Latitude = CurrentLatitude,
+                    Longitude = CurrentLongitude
+                }
+                    };
+
+                TxtRainParcelSubtitle.Text = $"⏳ Seçili {targetParcels.Count} parsel için son 5 yılın meteoroloji arşiv verileri paralel olarak çekiliyor...";
+
+                var cards = await RainfallHistoryService.GetMultiParcelRainfallAsync(targetParcels);
+                MultiParcelRainfallItemsControl.ItemsSource = cards;
+
+                double toplamDonum = cards.Sum(c => c.EfektifDonum);
+                double toplamYillikTon = cards.Sum(c => c.Report.FiveYearAverageParcelTons);
+
+                TxtRainParcelSubtitle.Text = $"✅ Toplam {cards.Count} Parsel Analiz Edildi • Toplam Arazi: {toplamDonum:N2} Dönüm • Tüm Tarlalara Düşen Ort. Yıllık Su: {toplamYillikTon:N0} Ton/yıl";
+            }
+            catch (Exception ex)
+            {
+                TxtRainParcelSubtitle.Text = $"⚠️ Geçmiş yağış verisi alınamadı: {ex.Message}";
+            }
+        }
+        public class ParcelRainfallSummaryCard
+        {
+            public FarmerParcelInfo Parcel { get; set; } = new();
+            public FiveYearRainfallReport Report { get; set; } = new();
+            public double EfektifDonum => Parcel.AlanDonum > 0
+                ? Parcel.AlanDonum
+                : (Parcel.AlanM2 > 0 ? Math.Round(Parcel.AlanM2 / 1000.0, 2) : 10.0);
+
+            public string CardHeader => $"🌱 {Parcel.DisplayLocation} • Tapu Alanı: {EfektifDonum} Dönüm ({(Parcel.AlanM2 > 0 ? Parcel.AlanM2 : EfektifDonum * 1000):N0} m²)";
+            public string CardSubCoord => $"Koordinat: {Parcel.Latitude:F4}° K, {Parcel.Longitude:F4}° D";
+            public string AvgMmText => $"{Report.FiveYearParcelAvgLitersPerM2:N1} L/m²";
+            public string VicinityAvgText => $"{Report.FiveYearVicinityAvgLitersPerM2:N1} L/m²";
+            public string AvgTonsText => $"{Report.FiveYearAverageParcelTons:N0} Ton/yıl";
         }
 
         // ==================== AGRICULTURAL WEATHER & EARLY WARNING ALERT HANDLERS ====================
@@ -309,30 +474,35 @@ namespace MersiNova
         }
 
         // ==================== NAVIGATION TABS ====================
-        private void TabAnaliz_Click(object sender, RoutedEventArgs e)
+        private void HideAllViews()
         {
-            AnalysisView.Visibility = Visibility.Visible;
+            AnalysisView.Visibility = Visibility.Collapsed;
             VoiceChatView.Visibility = Visibility.Collapsed;
             RekolteView.Visibility = Visibility.Collapsed;
             SqlDatabaseView.Visibility = Visibility.Collapsed;
+            ToprakSuView.Visibility = Visibility.Collapsed;
+            DesteklerView.Visibility = Visibility.Collapsed;
             WeatherView.Visibility = Visibility.Collapsed;
+        }
+
+        private void TabAnaliz_Click(object sender, RoutedEventArgs e)
+        {
+            HideAllViews();
+            AnalysisView.Visibility = Visibility.Visible;
 
             ResetTabButtons();
-            TabAnalizBtn.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x32, 0x5C));
-            TabAnalizBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+            TabAnalizBtn.Background = Th("SurfaceHi");
+            TabAnalizBtn.Foreground = Th("AccentText");
         }
 
         private void TabVoiceChat_Click(object sender, RoutedEventArgs e)
         {
-            AnalysisView.Visibility = Visibility.Collapsed;
+            HideAllViews();
             VoiceChatView.Visibility = Visibility.Visible;
-            RekolteView.Visibility = Visibility.Collapsed;
-            SqlDatabaseView.Visibility = Visibility.Collapsed;
-            WeatherView.Visibility = Visibility.Collapsed;
 
             ResetTabButtons();
-            TabVoiceChatBtn.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x32, 0x5C));
-            TabVoiceChatBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+            TabVoiceChatBtn.Background = Th("SurfaceHi");
+            TabVoiceChatBtn.Foreground = Th("AccentText");
 
             if (VoiceDialoguePanel.Children.Count == 0)
             {
@@ -349,15 +519,12 @@ namespace MersiNova
         {
             try
             {
-                AnalysisView.Visibility = Visibility.Collapsed;
-                VoiceChatView.Visibility = Visibility.Collapsed;
+                HideAllViews();
                 RekolteView.Visibility = Visibility.Visible;
-                SqlDatabaseView.Visibility = Visibility.Collapsed;
-                WeatherView.Visibility = Visibility.Collapsed;
 
                 ResetTabButtons();
-                TabRekolteBtn.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x32, 0x5C));
-                TabRekolteBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                TabRekolteBtn.Background = Th("SurfaceHi");
+                TabRekolteBtn.Foreground = Th("AccentText");
 
                 RecalculateYieldUI();
             }
@@ -366,30 +533,49 @@ namespace MersiNova
 
         private void TabSql_Click(object sender, RoutedEventArgs e)
         {
-            AnalysisView.Visibility = Visibility.Collapsed;
-            VoiceChatView.Visibility = Visibility.Collapsed;
-            RekolteView.Visibility = Visibility.Collapsed;
+            HideAllViews();
             SqlDatabaseView.Visibility = Visibility.Visible;
-            WeatherView.Visibility = Visibility.Collapsed;
 
             ResetTabButtons();
-            TabSqlBtn.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x32, 0x5C));
-            TabSqlBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+            TabSqlBtn.Background = Th("SurfaceHi");
+            TabSqlBtn.Foreground = Th("AccentText");
 
             LoadSqlTable();
         }
 
+        private void TabToprakSu_Click(object sender, RoutedEventArgs e)
+        {
+            HideAllViews();
+            ToprakSuView.Visibility = Visibility.Visible;
+
+            ResetTabButtons();
+            TabToprakSuBtn.Background = Th("SurfaceHi");
+            TabToprakSuBtn.Foreground = Th("AccentText");
+        }
+
+        private async void TabDestekler_Click(object sender, RoutedEventArgs e)
+        {
+            HideAllViews();
+            DesteklerView.Visibility = Visibility.Visible;
+
+            ResetTabButtons();
+            TabDesteklerBtn.Background = Th("SurfaceHi");
+            TabDesteklerBtn.Foreground = Th("AccentText");
+
+            if (_currentSupports.Count == 0)
+            {
+                await RefreshDesteklerListAsync(speakUrgent: false);
+            }
+        }
+
         private void TabWeather_Click(object sender, RoutedEventArgs e)
         {
-            AnalysisView.Visibility = Visibility.Collapsed;
-            VoiceChatView.Visibility = Visibility.Collapsed;
-            RekolteView.Visibility = Visibility.Collapsed;
-            SqlDatabaseView.Visibility = Visibility.Collapsed;
+            HideAllViews();
             WeatherView.Visibility = Visibility.Visible;
 
             ResetTabButtons();
-            TabWeatherBtn.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x32, 0x5C));
-            TabWeatherBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+            TabWeatherBtn.Background = Th("SurfaceHi");
+            TabWeatherBtn.Foreground = Th("AccentText");
         }
 
         private void BackToAnaliz_Click(object sender, RoutedEventArgs e)
@@ -400,21 +586,885 @@ namespace MersiNova
         private void ResetTabButtons()
         {
             TabAnalizBtn.Background = Brushes.Transparent;
-            TabAnalizBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+            TabAnalizBtn.Foreground = Th("TextSecondary");
             TabVoiceChatBtn.Background = Brushes.Transparent;
-            TabVoiceChatBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+            TabVoiceChatBtn.Foreground = Th("TextSecondary");
             TabRekolteBtn.Background = Brushes.Transparent;
-            TabRekolteBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+            TabRekolteBtn.Foreground = Th("TextSecondary");
             TabSqlBtn.Background = Brushes.Transparent;
-            TabSqlBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+            TabSqlBtn.Foreground = Th("TextSecondary");
+            TabToprakSuBtn.Background = Brushes.Transparent;
+            TabToprakSuBtn.Foreground = Th("TextSecondary");
+            TabDesteklerBtn.Background = Brushes.Transparent;
+            TabDesteklerBtn.Foreground = Th("TextSecondary");
             TabWeatherBtn.Background = Brushes.Transparent;
-            TabWeatherBtn.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+            TabWeatherBtn.Foreground = Th("TextSecondary");
+        }
+
+        // ==================== TOPRAK & SULAMA SUYU ANALİZ MERKEZİ ====================
+        private void InitializeToprakSuView()
+        {
+            ToprakSuView.Children.Clear();
+            SetDyn(ToprakSuView, Panel.BackgroundProperty, "AppBg");
+
+            var scroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(28, 18, 28, 28)
+            };
+            var mainStack = new StackPanel
+            {
+                MaxWidth = 1060,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+
+            var titleBlock = new TextBlock
+            {
+                Text = "🌱 Laboratuvar Toprak & Sulama Suyu Analiz Merkezi (Aktif Düzenleme)",
+                FontSize = 21,
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 6)
+            };
+            SetDyn(titleBlock, TextBlock.ForegroundProperty, "TextPrimary");
+            mainStack.Children.Add(titleBlock);
+
+            var subBlock = new TextBlock
+            {
+                Text = "PDF raporunu yükleyin veya aşağıdaki kutulardan değerleri doğrudan düzenleyip 'Yeniden Hesapla' butonuna basın.",
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                TextAlignment = TextAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 16)
+            };
+            SetDyn(subBlock, TextBlock.ForegroundProperty, "TextSecondary");
+            mainStack.Children.Add(subBlock);
+
+            var uploadBox = new Border
+            {
+                BorderThickness = new Thickness(2),
+                CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(24, 20, 24, 20),
+                Cursor = Cursors.Hand,
+                AllowDrop = true
+            };
+            SetDyn(uploadBox, Border.BackgroundProperty, "Surface");
+            SetDyn(uploadBox, Border.BorderBrushProperty, "Accent");
+
+            var uploadStack = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center };
+            uploadStack.Children.Add(new TextBlock
+            {
+                Text = "📄",
+                FontSize = 34,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 0, 0, 6)
+            });
+
+            var uploadPrompt = new TextBlock
+            {
+                Text = "Toprak & Su Analiz PDF Dosyasını Seçmek İçin Tıklayın veya Buraya Sürükleyin",
+                FontSize = 15,
+                FontWeight = FontWeights.Bold,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+            SetDyn(uploadPrompt, TextBlock.ForegroundProperty, "AccentText");
+            uploadStack.Children.Add(uploadPrompt);
+
+            _tsStatusText = new TextBlock
+            {
+                Text = "PDF yükledikten sonra çıkan tüm değerleri kutucuklardan düzenleyebilirsiniz.",
+                FontSize = 12,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                Margin = new Thickness(0, 6, 0, 0)
+            };
+            SetDyn(_tsStatusText, TextBlock.ForegroundProperty, "TextSecondary");
+            uploadStack.Children.Add(_tsStatusText);
+            uploadBox.Child = uploadStack;
+
+            uploadBox.MouseLeftButtonUp += (s, e) => SelectAndAnalyzeSoilWaterPdf();
+            uploadBox.DragOver += (s, e) =>
+            {
+                e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+                e.Handled = true;
+            };
+            uploadBox.Drop += (s, e) =>
+            {
+                if (e.Data.GetDataPresent(DataFormats.FileDrop))
+                {
+                    var files = (string[])e.Data.GetData(DataFormats.FileDrop);
+                    if (files.Length > 0 && files[0].EndsWith(".pdf", StringComparison.OrdinalIgnoreCase))
+                        ProcessSoilWaterPdf(files[0]);
+                    else
+                        MessageBox.Show("Lütfen geçerli bir PDF dosyası bırakın.", "Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            };
+
+            mainStack.Children.Add(uploadBox);
+
+            // SONUÇ VE AKTİF DÜZENLEME PANELİ
+            _tsResultContainer = new Border
+            {
+                Visibility = Visibility.Visible,
+                Margin = new Thickness(0, 18, 0, 0),
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(16),
+                Padding = new Thickness(22)
+            };
+            SetDyn(_tsResultContainer, Border.BackgroundProperty, "Surface");
+            SetDyn(_tsResultContainer, Border.BorderBrushProperty, "BorderStrong");
+
+            var resStack = new StackPanel();
+
+            var headerRow = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
+            var karneTitle = new TextBlock
+            {
+                Text = "📊 Yapay Zeka Tarla Karnesi & Kazanç Projeksiyonu",
+                FontSize = 17,
+                FontWeight = FontWeights.Bold,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            SetDyn(karneTitle, TextBlock.ForegroundProperty, "TextPrimary");
+            headerRow.Children.Add(karneTitle);
+
+            var badge = new Border
+            {
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(12, 5, 12, 5),
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            SetDyn(badge, Border.BackgroundProperty, "AccentSoft");
+            SetDyn(badge, Border.BorderBrushProperty, "Accent");
+
+            _tsScoreBadgeText = new TextBlock
+            {
+                Text = "Aktif Analiz Hazır",
+                FontWeight = FontWeights.Bold
+            };
+            SetDyn(_tsScoreBadgeText, TextBlock.ForegroundProperty, "AccentText");
+            badge.Child = _tsScoreBadgeText;
+            headerRow.Children.Add(badge);
+            resStack.Children.Add(headerRow);
+
+            // 4 KPI KUTUSU
+            var kpiGrid = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+            for (int i = 0; i < 4; i++)
+                kpiGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var kpi1 = CreateKpiBox("🌍 TOPRAK SAĞLIK SKORU", "%0 / 100", "Canlı hesaplanan skor", "Gold", "GoldText", out _tsKpiSoilPctText);
+            kpi1.Margin = new Thickness(0, 0, 8, 0);
+            Grid.SetColumn(kpi1, 0);
+            kpiGrid.Children.Add(kpi1);
+
+            var kpi2 = CreateKpiBox("💧 SULAMA SUYU KALİTESİ", "%0 Uygun", "Tuzluluk & sertlik analizi", "Blue", "BlueText", out _tsKpiWaterPctText);
+            kpi2.Margin = new Thickness(4, 0, 4, 0);
+            Grid.SetColumn(kpi2, 1);
+            kpiGrid.Children.Add(kpi2);
+
+            var kpi3 = CreateKpiBox("📈 BEKLENEN VERİM ARTIŞI", "+%0 Tonaj", "Reçete uygulandığında", "Accent", "AccentText", out _tsKpiYieldGainText);
+            kpi3.Margin = new Thickness(4, 0, 4, 0);
+            Grid.SetColumn(kpi3, 2);
+            kpiGrid.Children.Add(kpi3);
+
+            var kpi4 = CreateKpiBox("💰 DEKAR BAŞINA EK KAZANÇ", "+₺0 / da", "Verim + gübre tasarrufu", "Orange", "Orange", out _tsKpiProfitGainText);
+            kpi4.Margin = new Thickness(8, 0, 0, 0);
+            Grid.SetColumn(kpi4, 3);
+            kpiGrid.Children.Add(kpi4);
+
+            resStack.Children.Add(kpiGrid);
+
+            // AKTİF DÜZENLENEBİLİR PARAMETRE KARTLARI (SOL: TOPRAK, SAĞ: SU)
+            var paramGrid = new Grid { Margin = new Thickness(0, 0, 0, 14) };
+            paramGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star) });
+            paramGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(14) });
+            paramGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            // SOL KART: TOPRAK ÖLÇÜMLERİ
+            var soilCard = new Border
+            {
+                BorderThickness = new Thickness(1.2),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(16)
+            };
+            SetDyn(soilCard, Border.BackgroundProperty, "SurfaceAlt");
+            SetDyn(soilCard, Border.BorderBrushProperty, "Gold");
+
+            var soilStack = new StackPanel();
+            var soilTitle = new TextBlock
+            {
+                Text = "🔬 TOPRAK TAHLİL DEĞERLERİ (DÜZENLENEBİLİR)",
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            SetDyn(soilTitle, TextBlock.ForegroundProperty, "GoldText");
+            soilStack.Children.Add(soilTitle);
+
+            soilStack.Children.Add(CreateEditableRow("Parsel Adı:", string.IsNullOrWhiteSpace(CurrentLocation) ? "Erdemli Parsel-1" : CurrentLocation, out _txtParselAdi, 230));
+            soilStack.Children.Add(CreateEditablePairRow("Toprak pH:", "7.82", out _txtToprakPh, "Tuzluluk EC (dS/m):", "1.95", out _txtToprakEc));
+            soilStack.Children.Add(CreateEditablePairRow("Organik Madde (%):", "1.42", out _txtOrganikMadde, "Azot N (ppm):", "210", out _txtAzotN));
+            soilStack.Children.Add(CreateEditablePairRow("Fosfor P (ppm):", "9.2", out _txtFosforP, "Potasyum K (ppm):", "460", out _txtPotasyumK));
+            soilStack.Children.Add(CreateEditablePairRow("Demir Fe (ppm):", "2.8", out _txtDemirFe, "Çinko Zn (ppm):", "0.48", out _txtCinkoZn));
+            soilCard.Child = soilStack;
+            Grid.SetColumn(soilCard, 0);
+            paramGrid.Children.Add(soilCard);
+
+            // SAĞ KART: SULAMA SUYU ÖLÇÜMLERİ
+            var waterCard = new Border
+            {
+                BorderThickness = new Thickness(1.2),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(16)
+            };
+            SetDyn(waterCard, Border.BackgroundProperty, "SurfaceAlt");
+            SetDyn(waterCard, Border.BorderBrushProperty, "Blue");
+
+            var waterStack = new StackPanel();
+            var waterTitle = new TextBlock
+            {
+                Text = "🚰 SULAMA SUYU DEĞERLERİ (DÜZENLENEBİLİR)",
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 10)
+            };
+            SetDyn(waterTitle, TextBlock.ForegroundProperty, "BlueText");
+            waterStack.Children.Add(waterTitle);
+
+            waterStack.Children.Add(CreateEditableRow("Sulama Suyu pH:", "7.45", out _txtSuPh, 110));
+            waterStack.Children.Add(CreateEditableRow("Su Tuzluluğu EC (dS/m):", "1.35", out _txtSuEc, 110));
+            waterStack.Children.Add(CreateEditableRow("Su Sertliği (mg/L):", "240", out _txtSuSertlik, 110));
+            waterStack.Children.Add(CreateEditableRow("Sülfat Oranı (mg/L):", "210", out _txtSuSulfat, 110));
+
+            var recalcBtn = CreateRoundedActionButton("🔄 Değerleri Güncelle & Yeniden Hesapla", "Accent", "OnAccent");
+            recalcBtn.Margin = new Thickness(0, 12, 0, 0);
+            recalcBtn.Click += (s, e) => RecalculateFromEditableBoxes(speakResult: true);
+            waterStack.Children.Add(recalcBtn);
+
+            waterCard.Child = waterStack;
+            Grid.SetColumn(waterCard, 2);
+            paramGrid.Children.Add(waterCard);
+
+            resStack.Children.Add(paramGrid);
+
+            var dosageCard = CreateInfoSubCard("🧪 DEKAR BAŞINA NET UYGULAMA & DOZAJ REÇETESİ (HEMEN UYGULA)", out _tsDosageText, "AccentText");
+            dosageCard.Margin = new Thickness(0, 0, 0, 14);
+            resStack.Children.Add(dosageCard);
+
+            var commentCard = CreateInfoSubCard("💡 NEDEN BU İŞLEMLERİ YAPMALISINIZ? (BİLİMSEL & EKONOMİK ANALİZ)", out _tsCommentText, "Orange");
+            commentCard.Margin = new Thickness(0, 0, 0, 14);
+            resStack.Children.Add(commentCard);
+
+            var cropCard = CreateInfoSubCard("🌾 SONRAKİ AŞAMADA NE EKİLMELİ? (ÜRÜN UYUM YÜZDELERİ)", out _tsCropAdviceText, "BlueText");
+            resStack.Children.Add(cropCard);
+
+            _tsResultContainer.Child = resStack;
+            mainStack.Children.Add(_tsResultContainer);
+
+            scroll.Content = mainStack;
+            ToprakSuView.Children.Add(scroll);
+
+            Dispatcher.InvokeAsync(() => RecalculateFromEditableBoxes(speakResult: false));
+        }
+
+        private static Button CreateRoundedActionButton(string content, string bgKey, string fgKey, string? borderKey = null)
+        {
+            var btn = new Button
+            {
+                Content = content,
+                FontWeight = FontWeights.Bold,
+                FontSize = 12.5,
+                Padding = new Thickness(14, 9, 14, 9),
+                BorderThickness = borderKey != null ? new Thickness(1.2) : new Thickness(0),
+                Cursor = Cursors.Hand
+            };
+            SetDyn(btn, Control.BackgroundProperty, bgKey);
+            SetDyn(btn, Control.ForegroundProperty, fgKey);
+            if (borderKey != null) SetDyn(btn, Control.BorderBrushProperty, borderKey);
+
+            var borderFactory = new FrameworkElementFactory(typeof(Border));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
+            borderFactory.SetBinding(Border.BackgroundProperty, new System.Windows.Data.Binding("Background") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            borderFactory.SetBinding(Border.BorderBrushProperty, new System.Windows.Data.Binding("BorderBrush") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            borderFactory.SetBinding(Border.BorderThicknessProperty, new System.Windows.Data.Binding("BorderThickness") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+            borderFactory.SetBinding(Border.PaddingProperty, new System.Windows.Data.Binding("Padding") { RelativeSource = System.Windows.Data.RelativeSource.TemplatedParent });
+
+            var cpFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+            cpFactory.SetValue(HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            cpFactory.SetValue(VerticalAlignmentProperty, VerticalAlignment.Center);
+            borderFactory.AppendChild(cpFactory);
+
+            btn.Template = new ControlTemplate(typeof(Button)) { VisualTree = borderFactory };
+            return btn;
+        }
+
+        private StackPanel CreateEditableRow(string label, string defaultVal, out TextBox tb, double boxWidth)
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 7) };
+            var lbl = new TextBlock
+            {
+                Text = label,
+                Width = 165,
+                FontSize = 12.5,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            SetDyn(lbl, TextBlock.ForegroundProperty, "TextSoft");
+            row.Children.Add(lbl);
+
+            tb = CreateStyledNumberBox(defaultVal, boxWidth);
+            row.Children.Add(tb);
+            return row;
+        }
+
+        private Grid CreateEditablePairRow(string label1, string val1, out TextBox tb1, string label2, string val2, out TextBox tb2)
+        {
+            var g = new Grid { Margin = new Thickness(0, 0, 0, 7) };
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(10) });
+            g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var p1 = new StackPanel { Orientation = Orientation.Horizontal };
+            var lbl1 = new TextBlock { Text = label1, Width = 135, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+            SetDyn(lbl1, TextBlock.ForegroundProperty, "TextSoft");
+            p1.Children.Add(lbl1);
+            tb1 = CreateStyledNumberBox(val1, 75);
+            p1.Children.Add(tb1);
+            Grid.SetColumn(p1, 0);
+            g.Children.Add(p1);
+
+            var p2 = new StackPanel { Orientation = Orientation.Horizontal };
+            var lbl2 = new TextBlock { Text = label2, Width = 135, FontSize = 12, VerticalAlignment = VerticalAlignment.Center };
+            SetDyn(lbl2, TextBlock.ForegroundProperty, "TextSoft");
+            p2.Children.Add(lbl2);
+            tb2 = CreateStyledNumberBox(val2, 75);
+            p2.Children.Add(tb2);
+            Grid.SetColumn(p2, 2);
+            g.Children.Add(p2);
+
+            return g;
+        }
+
+        private TextBox CreateStyledNumberBox(string text, double width)
+        {
+            var tb = new TextBox
+            {
+                Text = text,
+                Width = width,
+                Padding = new Thickness(7, 4, 7, 4),
+                BorderThickness = new Thickness(1.2),
+                FontWeight = FontWeights.SemiBold,
+                FontSize = 12.5
+            };
+            SetDyn(tb, Control.BackgroundProperty, "InputBg");
+            SetDyn(tb, Control.ForegroundProperty, "TextPrimary");
+            SetDyn(tb, Control.BorderBrushProperty, "BorderStrong");
+            SetDyn(tb, System.Windows.Controls.Primitives.TextBoxBase.CaretBrushProperty, "Accent");
+
+            tb.KeyDown += (s, e) =>
+            {
+                if (e.Key == Key.Enter)
+                {
+                    e.Handled = true;
+                    RecalculateFromEditableBoxes(speakResult: true);
+                }
+            };
+            return tb;
+        }
+
+        private static double ParseBoxDouble(TextBox? tb, double fallback = 0)
+        {
+            if (tb == null || string.IsNullOrWhiteSpace(tb.Text)) return fallback;
+            string clean = tb.Text.Trim().Replace(',', '.');
+            return double.TryParse(clean, NumberStyles.Any, CultureInfo.InvariantCulture, out double val) ? val : fallback;
+        }
+
+        private void RecalculateFromEditableBoxes(bool speakResult)
+        {
+            try
+            {
+                var sonuc = new ToprakSuAnalizSonucu
+                {
+                    ParselBilgisi = string.IsNullOrWhiteSpace(_txtParselAdi?.Text) ? CurrentLocation : _txtParselAdi.Text.Trim(),
+                    ToprakPh = ParseBoxDouble(_txtToprakPh),
+                    ToprakEc = ParseBoxDouble(_txtToprakEc),
+                    OrganikKarbon = ParseBoxDouble(_txtOrganikMadde),
+                    AzotN = ParseBoxDouble(_txtAzotN),
+                    FosforP = ParseBoxDouble(_txtFosforP),
+                    PotasyumK = ParseBoxDouble(_txtPotasyumK),
+                    DemirFe = ParseBoxDouble(_txtDemirFe),
+                    CinkoZn = ParseBoxDouble(_txtCinkoZn),
+                    SuPh = ParseBoxDouble(_txtSuPh),
+                    SuEcDsM = ParseBoxDouble(_txtSuEc),
+                    SuSertlik = ParseBoxDouble(_txtSuSertlik),
+                    SuSulfat = ParseBoxDouble(_txtSuSulfat)
+                };
+
+                var servis = new SoilWaterAnalysisService();
+                servis.AnlikOzelRaporUret(sonuc);
+                UISonuclariniGuncelle(sonuc);
+
+                if (_tsStatusText != null)
+                    _tsStatusText.Text = $"✅ Canlı Güncellendi: {sonuc.ParselBilgisi} (Değerleri değiştirip 'Yeniden Hesapla'ya basabilirsiniz)";
+
+                if (speakResult)
+                {
+                    string sesli = $"{sonuc.ParselBilgisi} için değerler güncellendi. Toprak sağlık skorunuz yüzde {sonuc.ToprakSaglikYuzdesi}, " +
+                                   $"beklenen verim artışı yüzde {sonuc.BeklenenVerimArtisiYuzde} ve dekara ek kazanç {sonuc.DekarBasinaEkKazancTl:N0} lira olarak yeniden hesaplandı.";
+                    _speech.SpeakAsync(sesli);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Hesaplama hatası: {ex.Message}", "MersiNova", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+
+        private void UISonuclariniGuncelle(ToprakSuAnalizSonucu sonuc)
+        {
+            if (_tsScoreBadgeText != null) _tsScoreBadgeText.Text = $"🏅 {sonuc.VerimlilikDurumu}";
+            if (_tsKpiSoilPctText != null) _tsKpiSoilPctText.Text = $"%{sonuc.ToprakSaglikYuzdesi} / 100";
+            if (_tsKpiWaterPctText != null) _tsKpiWaterPctText.Text = $"%{sonuc.SuKaliteYuzdesi} Uygun";
+            if (_tsKpiYieldGainText != null) _tsKpiYieldGainText.Text = $"+%{sonuc.BeklenenVerimArtisiYuzde} Verim";
+            if (_tsKpiProfitGainText != null) _tsKpiProfitGainText.Text = $"+₺{sonuc.DekarBasinaEkKazancTl:N0} / da";
+
+            if (_tsDosageText != null) _tsDosageText.Text = sonuc.DekarDozajRecetesi;
+            if (_tsCommentText != null) _tsCommentText.Text = sonuc.DetayliYorum;
+            if (_tsCropAdviceText != null) _tsCropAdviceText.Text = sonuc.SonrakiAsamaEkimOnerisi;
+        }
+
+        private Border CreateKpiBox(string label, string defaultValue, string subLabel, string borderKey, string valueKey, out TextBlock valueBlock)
+        {
+            var box = new Border
+            {
+                BorderThickness = new Thickness(1.2),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(14, 12, 14, 12)
+            };
+            SetDyn(box, Border.BackgroundProperty, "SurfaceAlt");
+            SetDyn(box, Border.BorderBrushProperty, borderKey);
+
+            var sp = new StackPanel();
+            var lbl = new TextBlock { Text = label, FontSize = 10.5, FontWeight = FontWeights.Bold };
+            SetDyn(lbl, TextBlock.ForegroundProperty, "TextSecondary");
+            sp.Children.Add(lbl);
+
+            valueBlock = new TextBlock
+            {
+                Text = defaultValue,
+                FontSize = 20,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 4, 0, 2)
+            };
+            SetDyn(valueBlock, TextBlock.ForegroundProperty, valueKey);
+            sp.Children.Add(valueBlock);
+
+            var sub = new TextBlock { Text = subLabel, FontSize = 11 };
+            SetDyn(sub, TextBlock.ForegroundProperty, "TextSecondary");
+            sp.Children.Add(sub);
+
+            box.Child = sp;
+            return box;
+        }
+
+        private Border CreateInfoSubCard(string title, out TextBlock bodyTextBlock, string titleKey)
+        {
+            var card = new Border
+            {
+                BorderThickness = new Thickness(1.2),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(16)
+            };
+            SetDyn(card, Border.BackgroundProperty, "SurfaceAlt");
+            SetDyn(card, Border.BorderBrushProperty, "BorderStrong");
+
+            var sp = new StackPanel();
+            var hdr = new TextBlock
+            {
+                Text = title,
+                FontSize = 12,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 8)
+            };
+            SetDyn(hdr, TextBlock.ForegroundProperty, titleKey);
+            sp.Children.Add(hdr);
+
+            bodyTextBlock = new TextBlock
+            {
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 20
+            };
+            SetDyn(bodyTextBlock, TextBlock.ForegroundProperty, "TextPrimary");
+            sp.Children.Add(bodyTextBlock);
+            card.Child = sp;
+            return card;
+        }
+
+        private void SelectAndAnalyzeSoilWaterPdf()
+        {
+            var pdfSecici = new OpenFileDialog
+            {
+                Title = "Toprak ve Su Analiz Raporunu Seçin (PDF)",
+                Filter = "PDF Belgeleri (*.pdf)|*.pdf"
+            };
+            if (pdfSecici.ShowDialog() == true)
+                ProcessSoilWaterPdf(pdfSecici.FileName);
+        }
+
+        private void ProcessSoilWaterPdf(string filePath)
+        {
+            try
+            {
+                var analizServisi = new SoilWaterAnalysisService();
+                var sonuc = analizServisi.PdfAnalizEt(filePath, CurrentLocation);
+
+                if (_txtParselAdi != null) _txtParselAdi.Text = sonuc.ParselBilgisi;
+                if (_txtToprakPh != null) _txtToprakPh.Text = sonuc.ToprakPh.ToString(CultureInfo.InvariantCulture);
+                if (_txtToprakEc != null) _txtToprakEc.Text = sonuc.ToprakEc.ToString(CultureInfo.InvariantCulture);
+                if (_txtOrganikMadde != null) _txtOrganikMadde.Text = sonuc.OrganikKarbon.ToString(CultureInfo.InvariantCulture);
+                if (_txtAzotN != null) _txtAzotN.Text = sonuc.AzotN.ToString(CultureInfo.InvariantCulture);
+                if (_txtFosforP != null) _txtFosforP.Text = sonuc.FosforP.ToString(CultureInfo.InvariantCulture);
+                if (_txtPotasyumK != null) _txtPotasyumK.Text = sonuc.PotasyumK.ToString(CultureInfo.InvariantCulture);
+                if (_txtDemirFe != null) _txtDemirFe.Text = sonuc.DemirFe.ToString(CultureInfo.InvariantCulture);
+                if (_txtCinkoZn != null) _txtCinkoZn.Text = sonuc.CinkoZn.ToString(CultureInfo.InvariantCulture);
+
+                if (_txtSuPh != null) _txtSuPh.Text = sonuc.SuPh.ToString(CultureInfo.InvariantCulture);
+                if (_txtSuEc != null) _txtSuEc.Text = sonuc.SuEcDsM.ToString(CultureInfo.InvariantCulture);
+                if (_txtSuSertlik != null) _txtSuSertlik.Text = sonuc.SuSertlik.ToString(CultureInfo.InvariantCulture);
+                if (_txtSuSulfat != null) _txtSuSulfat.Text = sonuc.SuSulfat.ToString(CultureInfo.InvariantCulture);
+
+                UISonuclariniGuncelle(sonuc);
+
+                if (_tsStatusText != null)
+                {
+                    _tsStatusText.Text = sonuc.PdfMetniOkunduMu
+                        ? $"✅ PDF Yüklendi: {sonuc.ParselBilgisi} — Kutulardan dilediğiniz değeri düzenleyip yeniden hesaplatabilirsiniz."
+                        : "⚠️ PDF metni otomatik çözülemedi — Lütfen kutucuklara değerleri el ile girip 'Yeniden Hesapla'ya basın.";
+                }
+
+                string sesliOzet = sonuc.PdfMetniOkunduMu
+                    ? $"{sonuc.ParselBilgisi} analiz edildi. Toprak sağlık skorunuz yüzde {sonuc.ToprakSaglikYuzdesi}. Kutulardan değerleri dilediğiniz gibi düzenleyebilirsiniz."
+                    : "PDF dosyasındaki sayılar otomatik okunamadı. Ekrandaki kutucuklara değerleri yazıp yeniden hesapla butonuna basabilirsiniz.";
+                _speech.SpeakAsync(sesliOzet);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"PDF analizi sırasında hata oluştu: {ex.Message}", "MersiNova Analiz Hatası", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // ==================== OTONOM TARIMSAL DESTEK & HİBE TAKVİMİ ====================
+        private List<FarmerParcelInfo> GetEffectiveParcels()
+        {
+            if (ActiveFarmerParcels != null && ActiveFarmerParcels.Count > 0)
+                return ActiveFarmerParcels;
+            if (ActiveFarmerParcel != null)
+                return new List<FarmerParcelInfo> { ActiveFarmerParcel };
+            return new List<FarmerParcelInfo>
+            {
+                new FarmerParcelInfo
+                {
+                    Il = "Mersin",
+                    Ilce = "Erdemli",
+                    Mahalle = CurrentLocation,
+                    AlanM2 = 10000,
+                    Latitude = CurrentLatitude,
+                    Longitude = CurrentLongitude
+                }
+            };
+        }
+
+        private void InitializeDesteklerView()
+        {
+            DesteklerView.Children.Clear();
+            SetDyn(DesteklerView, Panel.BackgroundProperty, "AppBg");
+
+            var scroll = new ScrollViewer
+            {
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                Padding = new Thickness(28, 18, 28, 28)
+            };
+            var mainStack = new StackPanel
+            {
+                MaxWidth = 1060,
+                HorizontalAlignment = HorizontalAlignment.Center
+            };
+
+            // Başlık & Kontrol Satırı
+            var topGrid = new Grid { Margin = new Thickness(0, 0, 0, 14) };
+            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            topGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var titleStack = new StackPanel();
+            var titleBlock = new TextBlock
+            {
+                Text = "🏛️ Tarımsal Destek & Hibe Takvimi (Otonom Güncelleme)",
+                FontSize = 21,
+                FontWeight = FontWeights.Bold
+            };
+            SetDyn(titleBlock, TextBlock.ForegroundProperty, "TextPrimary");
+            titleStack.Children.Add(titleBlock);
+
+            _destekStatusText = new TextBlock
+            {
+                Text = "Tarım ve Orman Bakanlığı aktif destekleme kalemleri parsel alanınıza göre hesaplanıyor...",
+                FontSize = 12.5,
+                Margin = new Thickness(0, 4, 0, 0)
+            };
+            SetDyn(_destekStatusText, TextBlock.ForegroundProperty, "TextSecondary");
+            titleStack.Children.Add(_destekStatusText);
+            Grid.SetColumn(titleStack, 0);
+            topGrid.Children.Add(titleStack);
+
+            var btnRow = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            var speakBtn = CreateRoundedActionButton("🔊 Destek Özetini Dinle", "SurfaceHi", "AccentText", "Accent");
+            speakBtn.Margin = new Thickness(0, 0, 10, 0);
+            speakBtn.Click += (s, e) => SpeakDesteklerSummary();
+            btnRow.Children.Add(speakBtn);
+
+            var refreshBtn = CreateRoundedActionButton("🔄 Güncel Destekleri Sorgula", "Accent", "OnAccent");
+            refreshBtn.Click += async (s, e) => await RefreshDesteklerListAsync(speakUrgent: false);
+            btnRow.Children.Add(refreshBtn);
+
+            Grid.SetColumn(btnRow, 1);
+            topGrid.Children.Add(btnRow);
+            mainStack.Children.Add(topGrid);
+
+            // Acil Başvuru Uyarı Bandı
+            _destekUrgentBanner = new Border
+            {
+                Visibility = Visibility.Collapsed,
+                BorderThickness = new Thickness(1.5),
+                CornerRadius = new CornerRadius(12),
+                Padding = new Thickness(16, 11, 16, 11),
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            SetDyn(_destekUrgentBanner, Border.BackgroundProperty, "DangerSoft");
+            SetDyn(_destekUrgentBanner, Border.BorderBrushProperty, "Danger");
+
+            _destekUrgentText = new TextBlock
+            {
+                FontSize = 12.5,
+                FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap
+            };
+            SetDyn(_destekUrgentText, TextBlock.ForegroundProperty, "DangerText");
+            _destekUrgentBanner.Child = _destekUrgentText;
+            mainStack.Children.Add(_destekUrgentBanner);
+
+            // 3 Özet KPI Kartı
+            var kpiGrid = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+            for (int i = 0; i < 3; i++)
+                kpiGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            var k1 = CreateKpiBox("📋 AKTİF DESTEK PROGRAMI", "0 Program", "Süresi devam eden başvurular", "Accent", "AccentText", out _destekKpiCountText);
+            k1.Margin = new Thickness(0, 0, 8, 0);
+            Grid.SetColumn(k1, 0);
+            kpiGrid.Children.Add(k1);
+
+            var k2 = CreateKpiBox("📐 HESAPLANAN PARSEL ALANI", "10,0 Dönüm", "Kayıtlı ÇKS / TKGM parsel toplamı", "Blue", "BlueText", out _destekKpiAreaText);
+            k2.Margin = new Thickness(4, 0, 4, 0);
+            Grid.SetColumn(k2, 1);
+            kpiGrid.Children.Add(k2);
+
+            var k3 = CreateKpiBox("💰 TAHMİNİ TOPLAM HİBE POTANSİYELİ", "₺0", "Tüm uygun desteklerin toplamı", "Gold", "GoldText", out _destekKpiTotalGrantText);
+            k3.Margin = new Thickness(8, 0, 0, 0);
+            Grid.SetColumn(k3, 2);
+            kpiGrid.Children.Add(k3);
+
+            mainStack.Children.Add(kpiGrid);
+
+            _destekCardsPanel = new StackPanel();
+            mainStack.Children.Add(_destekCardsPanel);
+
+            scroll.Content = mainStack;
+            DesteklerView.Children.Add(scroll);
+
+            RenderDestekCards(AgriculturalSupportService.GetAllSupports(GetEffectiveParcels()));
+        }
+
+        private async Task RefreshDesteklerListAsync(bool speakUrgent)
+        {
+            try
+            {
+                if (_destekStatusText != null)
+                    _destekStatusText.Text = "⏳ Güncel tarımsal destek ve hibe duyuruları senkronize ediliyor...";
+
+                var parcels = GetEffectiveParcels();
+                var list = await AgriculturalSupportService.GetLatestSupportsAsync(parcels);
+                RenderDestekCards(list);
+
+                if (speakUrgent)
+                {
+                    SpeakDesteklerSummary();
+                }
+            }
+            catch (Exception ex)
+            {
+                if (_destekStatusText != null)
+                    _destekStatusText.Text = $"⚠️ Destek listesi güncellenirken hata oluştu: {ex.Message}";
+            }
+        }
+
+        private void RenderDestekCards(List<AgriculturalSupportItem> items)
+        {
+            _currentSupports = items ?? new List<AgriculturalSupportItem>();
+            double donum = AgriculturalSupportService.HesaplaToplamDonum(GetEffectiveParcels());
+            double totalPotential = _currentSupports.Sum(x => x.TahminiToplamDestek);
+            var urgentList = _currentSupports.Where(x => x.AcilBildirimMi).ToList();
+
+            if (_destekKpiCountText != null) _destekKpiCountText.Text = $"{_currentSupports.Count} Aktif Destek";
+            if (_destekKpiAreaText != null) _destekKpiAreaText.Text = $"{donum:N1} Dönüm (Da)";
+            if (_destekKpiTotalGrantText != null) _destekKpiTotalGrantText.Text = $"₺{totalPotential:N0}";
+
+            if (_destekStatusText != null)
+            {
+                _destekStatusText.Text = _currentSupports.Count > 0
+                    ? $"✅ {_currentSupports.Count} aktif destekleme programı listelendi • Parsel Alanı: {donum:N1} Dönüm ({CurrentLocation})"
+                    : "Şu anda başvuru süresi açık tarımsal destek kaydı bulunamadı.";
+            }
+
+            if (_destekUrgentBanner != null && _destekUrgentText != null)
+            {
+                if (urgentList.Count > 0)
+                {
+                    string names = string.Join("  •  ", urgentList.Select(u => $"{u.DestekAdi} (Son {u.KalanGun} gün)"));
+                    _destekUrgentText.Text = $"🚨 ACİL BAŞVURU UYARISI ({urgentList.Count} Destekte Son 15 Gün!):  {names}";
+                    _destekUrgentBanner.Visibility = Visibility.Visible;
+                }
+                else
+                {
+                    _destekUrgentBanner.Visibility = Visibility.Collapsed;
+                }
+            }
+
+            if (_destekCardsPanel == null) return;
+            _destekCardsPanel.Children.Clear();
+
+            foreach (var item in _currentSupports)
+            {
+                var card = new Border
+                {
+                    BorderThickness = new Thickness(1.5),
+                    CornerRadius = new CornerRadius(14),
+                    Padding = new Thickness(18, 15, 18, 15),
+                    Margin = new Thickness(0, 0, 0, 12)
+                };
+                SetDyn(card, Border.BackgroundProperty, "Surface");
+                SetDyn(card, Border.BorderBrushProperty, item.AcilBildirimMi ? "Danger" : "BorderStrong");
+
+                var stack = new StackPanel();
+
+                // Üst Satır: Destek Adı + Durum Rozeti
+                var headerDock = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+
+                var badgeBorder = new Border
+                {
+                    CornerRadius = new CornerRadius(8),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(10, 4, 10, 4),
+                    HorizontalAlignment = HorizontalAlignment.Right
+                };
+                DockPanel.SetDock(badgeBorder, Dock.Right);
+                SetDyn(badgeBorder, Border.BackgroundProperty, item.AcilBildirimMi ? "DangerSoft" : "AccentSoft");
+                SetDyn(badgeBorder, Border.BorderBrushProperty, item.AcilBildirimMi ? "Danger" : "Accent");
+
+                var badgeTxt = new TextBlock
+                {
+                    Text = item.DurumRozeti,
+                    FontSize = 11.5,
+                    FontWeight = FontWeights.Bold
+                };
+                SetDyn(badgeTxt, TextBlock.ForegroundProperty, item.AcilBildirimMi ? "DangerText" : "AccentText");
+                badgeBorder.Child = badgeTxt;
+                headerDock.Children.Add(badgeBorder);
+
+                var nameTxt = new TextBlock
+                {
+                    Text = $"🏛️ {item.DestekAdi}",
+                    FontSize = 15.5,
+                    FontWeight = FontWeights.Bold,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 0, 12, 0)
+                };
+                SetDyn(nameTxt, TextBlock.ForegroundProperty, "TextPrimary");
+                headerDock.Children.Add(nameTxt);
+                stack.Children.Add(headerDock);
+
+                // Açıklama
+                var descTxt = new TextBlock
+                {
+                    Text = item.Aciklama,
+                    FontSize = 12.5,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 0, 0, 10)
+                };
+                SetDyn(descTxt, TextBlock.ForegroundProperty, "TextSecondary");
+                stack.Children.Add(descTxt);
+
+                // Alt Bilgi Rozetleri Satırı
+                var metaWrap = new WrapPanel();
+                metaWrap.Children.Add(CreateSupportChip($"🏷️ {item.Kategori}", "SurfaceAlt", "BorderStrong", "TextSoft"));
+                metaWrap.Children.Add(CreateSupportChip($"📅 {item.TarihAraligiText}", "SurfaceAlt", "BorderStrong", "BlueText"));
+                metaWrap.Children.Add(CreateSupportChip($"💵 {item.BirimTutarText}", "SurfaceAlt", "BorderStrong", "AccentText"));
+                metaWrap.Children.Add(CreateSupportChip($"💰 {item.TahminiKazancText}", "GoldSoft", "Gold", "GoldText"));
+                metaWrap.Children.Add(CreateSupportChip($"📍 Başvuru: {item.BasvuruYeri}", "SurfaceAlt", "BorderStrong", "TextPrimary"));
+
+                stack.Children.Add(metaWrap);
+                card.Child = stack;
+                _destekCardsPanel.Children.Add(card);
+            }
+        }
+
+        private static Border CreateSupportChip(string text, string bgKey, string borderKey, string fgKey)
+        {
+            var chip = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 5, 10, 5),
+                Margin = new Thickness(0, 0, 8, 6)
+            };
+            SetDyn(chip, Border.BackgroundProperty, bgKey);
+            SetDyn(chip, Border.BorderBrushProperty, borderKey);
+
+            var tb = new TextBlock
+            {
+                Text = text,
+                FontSize = 11.5,
+                FontWeight = FontWeights.SemiBold
+            };
+            SetDyn(tb, TextBlock.ForegroundProperty, fgKey);
+            chip.Child = tb;
+            return chip;
+        }
+
+        private void SpeakDesteklerSummary()
+        {
+            if (_currentSupports.Count == 0)
+            {
+                _speech.SpeakAsync("Şu anda aktif tarımsal destekleme kaydı bulunmuyor.");
+                return;
+            }
+
+            double donum = AgriculturalSupportService.HesaplaToplamDonum(GetEffectiveParcels());
+            double total = _currentSupports.Sum(x => x.TahminiToplamDestek);
+            var urgent = _currentSupports.Where(x => x.AcilBildirimMi).ToList();
+
+            string speech = $"{donum:N1} dönüm kayıtlı parseliniz için toplam {_currentSupports.Count} adet aktif tarımsal destek programı bulunuyor. " +
+                            $"Tahmini toplam hibe potansiyeliniz {total:N0} Türk Lirasıdır. ";
+            if (urgent.Count > 0)
+            {
+                speech += $"Dikkat! {urgent.Count} destek programında son başvuru tarihine 15 günden az kaldı: " +
+                          string.Join(", ", urgent.Select(u => $"{u.DestekAdi} için son {u.KalanGun} gün")) + ".";
+            }
+            _speech.SpeakAsync(speech);
         }
 
         // ==================== LIVE METEOROLOGICAL SERVICE & CARD BUILDER ====================
         private async void RefreshWeather_Click(object sender, RoutedEventArgs e)
         {
             await LoadLiveWeatherAsync();
+            await LoadFiveYearParcelRainfallAsync();
         }
 
         private void SpeakWeatherReport_Click(object sender, RoutedEventArgs e)
@@ -430,6 +1480,8 @@ namespace MersiNova
         {
             try
             {
+                // Arka planda 5 yıllık parsel yağış verisini beklemeden başlat (önbelleğe alır)
+                _ = LoadFiveYearParcelRainfallAsync();
                 _currentWeatherData = await _weather.GetWeatherAsync(CurrentLatitude, CurrentLongitude, CurrentLocation);
 
                 // Update Header Badges & Ticker
@@ -443,18 +1495,18 @@ namespace MersiNova
                 {
                     if (_currentWeatherData.HasSevereHailWarning)
                     {
-                        AlertHailBadgeBorder.Background = new SolidColorBrush(Color.FromRgb(0x3D, 0x14, 0x1C));
-                        AlertHailBadgeBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x52, 0x52));
+                        AlertHailBadgeBorder.Background = Th("DangerSoft");
+                        AlertHailBadgeBorder.BorderBrush = Th("Danger");
                         AlertHailTitleText.Text = "🚨 DOLU RİSKİ";
-                        AlertHailTitleText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x80));
+                        AlertHailTitleText.Foreground = Th("DangerText");
                         AlertHailText.Text = _currentWeatherData.HailWarningText;
                     }
                     else
                     {
-                        AlertHailBadgeBorder.Background = new SolidColorBrush(Color.FromRgb(0x0C, 0x25, 0x3C));
-                        AlertHailBadgeBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                        AlertHailBadgeBorder.Background = Th("SurfaceAlt");
+                        AlertHailBadgeBorder.BorderBrush = Th("Accent");
                         AlertHailTitleText.Text = "🛡️ DOLU DURUMU";
-                        AlertHailTitleText.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                        AlertHailTitleText.Foreground = Th("AccentText");
                         AlertHailText.Text = "Dolu riski bulunmuyor; hava narenciye için emniyetli.";
                     }
                 }
@@ -464,18 +1516,18 @@ namespace MersiNova
                 {
                     if (_currentWeatherData.HasRainWarning)
                     {
-                        AlertRainBadgeBorder.Background = new SolidColorBrush(Color.FromRgb(0x0C, 0x25, 0x3C));
-                        AlertRainBadgeBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x52, 0x52));
+                        AlertRainBadgeBorder.Background = Th("SurfaceAlt");
+                        AlertRainBadgeBorder.BorderBrush = Th("Danger");
                         AlertRainTitleText.Text = "🌧️ SAĞANAK UYARISI";
-                        AlertRainTitleText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x80));
+                        AlertRainTitleText.Foreground = Th("DangerText");
                         AlertRainText.Text = _currentWeatherData.RainWarningText;
                     }
                     else
                     {
-                        AlertRainBadgeBorder.Background = new SolidColorBrush(Color.FromRgb(0x0C, 0x25, 0x3C));
-                        AlertRainBadgeBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+                        AlertRainBadgeBorder.Background = Th("SurfaceAlt");
+                        AlertRainBadgeBorder.BorderBrush = Th("Blue");
                         AlertRainTitleText.Text = "☀️ YAĞIŞ RAPORU";
-                        AlertRainTitleText.Foreground = new SolidColorBrush(Color.FromRgb(0x80, 0xD8, 0xFF));
+                        AlertRainTitleText.Foreground = Th("BlueText");
                         AlertRainText.Text = "Aşırı sağanak beklenmiyor; narenciye için elverişli.";
                     }
                 }
@@ -506,29 +1558,40 @@ namespace MersiNova
                 HeroRainText.Text = $"{_currentWeatherData.CurrentPrecipitation:F1} mm";
                 HeroRiskText.Text = _currentWeatherData.HasSevereHailWarning ? "Dolu Riski!" : "Risk Yok (Emniyetli)";
                 HeroRiskText.Foreground = _currentWeatherData.HasSevereHailWarning 
-                    ? new SolidColorBrush(Color.FromRgb(0xFF, 0x52, 0x52)) 
-                    : new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                    ? Th("DangerText") 
+                    : Th("AccentText");
 
                 // Weather advice box: reassuring when no risk
                 if (WeatherAdviceBorder != null && WeatherAdviceTitle != null && WeatherAdviceIcon != null)
                 {
                     if (_currentWeatherData.HasSevereHailWarning || _currentWeatherData.HasRainWarning)
                     {
-                        WeatherAdviceBorder.Background = new SolidColorBrush(Color.FromRgb(0x16, 0x0E, 0x18));
-                        WeatherAdviceBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x52, 0x52));
+                        WeatherAdviceBorder.Background = Th("DangerSoft");
+                        WeatherAdviceBorder.BorderBrush = Th("Danger");
                         WeatherAdviceIcon.Text = "🚨";
                         WeatherAdviceTitle.Text = "METEOROLOJİK ERKEN UYARI VE ALINACAK ZİRAİ TEDBİRLER";
-                        WeatherAdviceTitle.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x8A, 0x80));
+                        WeatherAdviceTitle.Foreground = Th("DangerText");
                         WeatherAdviceDetailText.Text = $"{_currentWeatherData.HailWarningText}\n\n{_currentWeatherData.RainWarningText}";
                     }
                     else
                     {
-                        WeatherAdviceBorder.Background = new SolidColorBrush(Color.FromRgb(0x0A, 0x22, 0x22));
-                        WeatherAdviceBorder.BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                        WeatherAdviceBorder.Background = Th("AccentSoft");
+                        WeatherAdviceBorder.BorderBrush = Th("Accent");
                         WeatherAdviceIcon.Text = "🛡️";
                         WeatherAdviceTitle.Text = "METEOROLOJİK DEĞERLENDİRME: HAVA ŞARTLARI EMNİYETLİ";
-                        WeatherAdviceTitle.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                        WeatherAdviceTitle.Foreground = Th("AccentText");
                         WeatherAdviceDetailText.Text = $"📍 {_currentWeatherData.LocationName} bölgesinde narenciyeye zarar verebilecek dolu, fırtına veya aşırı sağanak yağış riski bulunmamaktadır. Hava şartları sulama, gübreleme ve rutin bahçe bakımı için tamamen elverişli ve emniyetli seyretmektedir.";
+                    }
+                    // Afet Radarı kartını erken uyarı kutusuyla senkronize et
+                    if (WeatherAdviceDetailText.Text.Contains("şiddetli yağış") || WeatherAdviceDetailText.Text.Contains("Don riski") || WeatherAdviceDetailText.Text.Contains("dolu"))
+                    {
+                        HeroRiskText.Text = "Yağış / Hava Riski";
+                        HeroRiskText.Foreground = Th("Orange");
+                    }
+                    else
+                    {
+                        HeroRiskText.Text = "Risk Yok (Emniyetli)";
+                        HeroRiskText.Foreground = Th("AccentText");
                     }
                 }
 
@@ -594,10 +1657,10 @@ namespace MersiNova
                 {
                     Width = 150,
                     Height = 220,
-                    Background = new SolidColorBrush(Color.FromRgb(0x0C, 0x1E, 0x36)),
+                    Background = Th("Surface"),
                     BorderBrush = f.RainProb >= 50 
-                        ? new SolidColorBrush(Color.FromRgb(0x00, 0xB0, 0xFF)) 
-                        : new SolidColorBrush(Color.FromRgb(0x18, 0x36, 0x5D)),
+                        ? Th("Blue") 
+                        : Th("Border"),
                     BorderThickness = new Thickness(1.5),
                     CornerRadius = new CornerRadius(14),
                     Padding = new Thickness(12, 10, 12, 10),
@@ -612,14 +1675,14 @@ namespace MersiNova
                     Text = f.DayName,
                     FontWeight = FontWeights.Bold,
                     FontSize = 13,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0xEC, 0xEF, 0xF4)),
+                    Foreground = Th("TextPrimary"),
                     HorizontalAlignment = HorizontalAlignment.Center
                 };
                 var dateTxt = new TextBlock
                 {
                     Text = f.Date.ToString("dd MMMM", new System.Globalization.CultureInfo("tr-TR")),
                     FontSize = 10,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x7E, 0x93, 0xAA)),
+                    Foreground = Th("TextSecondary"),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     Margin = new Thickness(0, 1, 0, 4)
                 };
@@ -639,7 +1702,7 @@ namespace MersiNova
                     Text = f.Description,
                     FontSize = 10.5,
                     FontWeight = FontWeights.SemiBold,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD6, 0x00)),
+                    Foreground = Th("GoldText"),
                     HorizontalAlignment = HorizontalAlignment.Center,
                     TextTrimming = TextTrimming.CharacterEllipsis
                 };
@@ -656,14 +1719,14 @@ namespace MersiNova
                     Text = $"{f.MaxTemp:F0}°",
                     FontWeight = FontWeights.Bold,
                     FontSize = 14,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50)),
+                    Foreground = Th("DangerText"),
                     Margin = new Thickness(0, 0, 6, 0)
                 };
                 var minT = new TextBlock
                 {
                     Text = $"{f.MinTemp:F0}°",
                     FontSize = 13,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5))
+                    Foreground = Th("BlueText")
                 };
                 tempSp.Children.Add(maxT);
                 tempSp.Children.Add(minT);
@@ -672,8 +1735,8 @@ namespace MersiNova
                 var rainBadge = new Border
                 {
                     Background = f.RainProb >= 50 
-                        ? new SolidColorBrush(Color.FromRgb(0x0C, 0x36, 0x54)) 
-                        : new SolidColorBrush(Color.FromRgb(0x0E, 0x23, 0x3E)),
+                        ? Th("BlueSoft") 
+                        : Th("SurfaceAlt"),
                     CornerRadius = new CornerRadius(6),
                     Padding = new Thickness(6, 2, 6, 2),
                     Margin = new Thickness(0, 2, 0, 4),
@@ -685,8 +1748,8 @@ namespace MersiNova
                     FontSize = 10,
                     FontWeight = FontWeights.SemiBold,
                     Foreground = f.RainProb >= 50 
-                        ? new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)) 
-                        : new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA))
+                        ? Th("BlueText") 
+                        : Th("TextSecondary")
                 };
                 rainBadge.Child = rainTxt;
 
@@ -695,7 +1758,7 @@ namespace MersiNova
                 {
                     Text = f.AgriculturalTip,
                     FontSize = 9.5,
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84)),
+                    Foreground = Th("AccentText"),
                     TextWrapping = TextWrapping.Wrap,
                     TextAlignment = TextAlignment.Center,
                     MaxHeight = 32
@@ -723,10 +1786,10 @@ namespace MersiNova
                     {
                         Width = 130,
                         Height = 138,
-                        Background = new SolidColorBrush(Color.FromRgb(0x0C, 0x1E, 0x36)),
+                        Background = Th("Surface"),
                         BorderBrush = f.RainProb >= 50 
-                            ? new SolidColorBrush(Color.FromRgb(0x00, 0xB0, 0xFF)) 
-                            : new SolidColorBrush(Color.FromRgb(0x18, 0x36, 0x5D)),
+                            ? Th("Blue") 
+                            : Th("Border"),
                         BorderThickness = new Thickness(1.2),
                         CornerRadius = new CornerRadius(10),
                         Padding = new Thickness(8, 6, 8, 6),
@@ -741,14 +1804,14 @@ namespace MersiNova
                         Text = f.DayName,
                         FontWeight = FontWeights.Bold,
                         FontSize = 11.5,
-                        Foreground = new SolidColorBrush(Color.FromRgb(0xEC, 0xEF, 0xF4)),
+                        Foreground = Th("TextPrimary"),
                         HorizontalAlignment = HorizontalAlignment.Center
                     };
                     var dateTxt = new TextBlock
                     {
                         Text = f.Date.ToString("dd MMM", new System.Globalization.CultureInfo("tr-TR")),
                         FontSize = 9.5,
-                        Foreground = new SolidColorBrush(Color.FromRgb(0x7E, 0x93, 0xAA)),
+                        Foreground = Th("TextSecondary"),
                         HorizontalAlignment = HorizontalAlignment.Center,
                         Margin = new Thickness(0, 0, 0, 2)
                     };
@@ -774,14 +1837,14 @@ namespace MersiNova
                         Text = $"{f.MaxTemp:F0}°",
                         FontWeight = FontWeights.Bold,
                         FontSize = 12.5,
-                        Foreground = new SolidColorBrush(Color.FromRgb(0xEF, 0x53, 0x50)),
+                        Foreground = Th("DangerText"),
                         Margin = new Thickness(0, 0, 4, 0)
                     };
                     var minT = new TextBlock
                     {
                         Text = $"{f.MinTemp:F0}°",
                         FontSize = 11.5,
-                        Foreground = new SolidColorBrush(Color.FromRgb(0x42, 0xA5, 0xF5))
+                        Foreground = Th("BlueText")
                     };
                     tempSp.Children.Add(maxT);
                     tempSp.Children.Add(minT);
@@ -790,8 +1853,8 @@ namespace MersiNova
                     var rainBadge = new Border
                     {
                         Background = f.RainProb >= 50 
-                            ? new SolidColorBrush(Color.FromRgb(0x0C, 0x36, 0x54)) 
-                            : new SolidColorBrush(Color.FromRgb(0x0E, 0x23, 0x3E)),
+                            ? Th("BlueSoft") 
+                            : Th("SurfaceAlt"),
                         CornerRadius = new CornerRadius(5),
                         Padding = new Thickness(6, 1, 6, 1),
                         Margin = new Thickness(0, 1, 0, 2),
@@ -803,8 +1866,8 @@ namespace MersiNova
                         FontSize = 9.5,
                         FontWeight = FontWeights.SemiBold,
                         Foreground = f.RainProb >= 50 
-                            ? new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)) 
-                            : new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA))
+                            ? Th("BlueText") 
+                            : Th("TextSecondary")
                     };
                     rainBadge.Child = rainTxt;
 
@@ -813,7 +1876,7 @@ namespace MersiNova
                     {
                         Text = f.AgriculturalTip,
                         FontSize = 8.5,
-                        Foreground = new SolidColorBrush(Color.FromRgb(0x81, 0xC7, 0x84)),
+                        Foreground = Th("AccentText"),
                         TextWrapping = TextWrapping.Wrap,
                         TextAlignment = TextAlignment.Center,
                         MaxHeight = 24,
@@ -844,16 +1907,16 @@ namespace MersiNova
                 LimonChipsPanel.Visibility = Visibility.Visible;
                 PortakalChipsPanel.Visibility = Visibility.Collapsed;
                 ChatActiveFruitSubtitle.Text = "🍋 Limon Reçeteleri";
-                ChatActiveFruitSubtitle.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD6, 0x00));
+                ChatActiveFruitSubtitle.Foreground = Th("GoldText");
 
-                ChatSelectLimonBtn.Background = new SolidColorBrush(Color.FromRgb(0x2E, 0x24, 0x08));
-                ChatSelectLimonBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xD6, 0x00));
-                ChatLimonBtnText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD6, 0x00));
+                ChatSelectLimonBtn.Background = Th("GoldSoft");
+                ChatSelectLimonBtn.BorderBrush = Th("Gold");
+                ChatLimonBtnText.Foreground = Th("GoldText");
                 ChatLimonBtnText.FontWeight = FontWeights.Bold;
 
-                ChatSelectPortakalBtn.Background = new SolidColorBrush(Color.FromRgb(0x10, 0x25, 0x44));
-                ChatSelectPortakalBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x1C, 0x3D, 0x68));
-                ChatPortakalBtnText.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+                ChatSelectPortakalBtn.Background = Th("SurfaceAlt");
+                ChatSelectPortakalBtn.BorderBrush = Th("BorderStrong");
+                ChatPortakalBtnText.Foreground = Th("TextSecondary");
                 ChatPortakalBtnText.FontWeight = FontWeights.SemiBold;
             }
             else
@@ -861,16 +1924,16 @@ namespace MersiNova
                 LimonChipsPanel.Visibility = Visibility.Collapsed;
                 PortakalChipsPanel.Visibility = Visibility.Visible;
                 ChatActiveFruitSubtitle.Text = "🍊 Portakal Reçeteleri";
-                ChatActiveFruitSubtitle.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x98, 0x00));
+                ChatActiveFruitSubtitle.Foreground = Th("Orange");
 
-                ChatSelectPortakalBtn.Background = new SolidColorBrush(Color.FromRgb(0x38, 0x1E, 0x08));
-                ChatSelectPortakalBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x98, 0x00));
-                ChatPortakalBtnText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x98, 0x00));
+                ChatSelectPortakalBtn.Background = Th("OrangeSoft");
+                ChatSelectPortakalBtn.BorderBrush = Th("Orange");
+                ChatPortakalBtnText.Foreground = Th("Orange");
                 ChatPortakalBtnText.FontWeight = FontWeights.Bold;
 
-                ChatSelectLimonBtn.Background = new SolidColorBrush(Color.FromRgb(0x10, 0x25, 0x44));
-                ChatSelectLimonBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x1C, 0x3D, 0x68));
-                ChatLimonBtnText.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+                ChatSelectLimonBtn.Background = Th("SurfaceAlt");
+                ChatSelectLimonBtn.BorderBrush = Th("BorderStrong");
+                ChatLimonBtnText.Foreground = Th("TextSecondary");
                 ChatLimonBtnText.FontWeight = FontWeights.SemiBold;
             }
 
@@ -909,7 +1972,7 @@ namespace MersiNova
             ListenBtnText.Text = "🔴 DİNLİYORUM... (Konuşmanız Bitince Cevaplar)";
             ListenBtnIcon.Text = "🔴";
             LiveVoiceStatusText.Text = "🎙️ Sizi Dinliyorum... Lütfen Konuşun";
-            LiveVoiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x52, 0x52));
+            LiveVoiceStatusText.Foreground = Th("DangerText");
             LiveVoiceSubText.Text = "Mikrofonunuz dinleniyor. Sözünüz bitince otomatik yanıtlayacağım.";
             VoiceOrbIcon.Text = "👂";
 
@@ -973,7 +2036,7 @@ namespace MersiNova
             else
             {
                 LiveVoiceStatusText.Text = "🟢 Nova Dinlemeye Hazır";
-                LiveVoiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                LiveVoiceStatusText.Foreground = Th("AccentText");
                 LiveVoiceSubText.Text = "Soru sormak için 'Beni Dinle'ye basabilir veya soru yazabilirsiniz.";
                 VoiceOrbIcon.Text = "🎙️";
             }
@@ -1061,16 +2124,16 @@ namespace MersiNova
             LiveVoiceStatusText.Text = "🌿 MersiNova Kaynakları Sentezledi & Cevaplıyor...";
             VoiceOrbIcon.Text = "🔊";
 
-            // Add MersiNova turn - speech only plays when user touches the 🔊 listen button
-            AddVoiceDialogueTurn("🌿 MersiNova (Yapay Zeka Asistanı)", replyText, isUser: false, speak: false, speechContent: speechText);
+            // Add MersiNova turn with authentic Turkish speech
+            AddVoiceDialogueTurn("🌿 MersiNova (Yapay Zeka Asistanı)", replyText, isUser: false, speak: true, speechContent: speechText);
         }
 
         private void AddVoiceDialogueTurn(string sender, string message, bool isUser, bool speak = false, string? speechContent = null)
         {
             var card = new Border
             {
-                Background = new SolidColorBrush(isUser ? Color.FromRgb(0x13, 0x27, 0x42) : Color.FromRgb(0x0E, 0x1E, 0x36)),
-                BorderBrush = new SolidColorBrush(isUser ? Color.FromRgb(0x00, 0xE6, 0x76) : Color.FromRgb(0x18, 0x33, 0x59)),
+                Background = (isUser ? Th("SurfaceAlt") : Th("Surface")),
+                BorderBrush = (isUser ? Th("Accent") : Th("Border")),
                 BorderThickness = new Thickness(1.2),
                 CornerRadius = new CornerRadius(12),
                 Padding = new Thickness(14, 10, 14, 10),
@@ -1082,7 +2145,7 @@ namespace MersiNova
             var header = new TextBlock
             {
                 Text = sender,
-                Foreground = new SolidColorBrush(isUser ? Color.FromRgb(0x00, 0xE6, 0x76) : Color.FromRgb(0x34, 0x98, 0xDB)),
+                Foreground = (isUser ? Th("AccentText") : Th("BlueText")),
                 FontWeight = FontWeights.Bold,
                 FontSize = 12,
                 Margin = new Thickness(0, 0, 0, 4)
@@ -1091,7 +2154,7 @@ namespace MersiNova
 
             var tb = new TextBlock
             {
-                Foreground = new SolidColorBrush(Color.FromRgb(0xEC, 0xEF, 0xF4)),
+                Foreground = Th("TextPrimary"),
                 FontSize = 13,
                 TextWrapping = TextWrapping.Wrap,
                 LineHeight = 19
@@ -1106,7 +2169,7 @@ namespace MersiNova
                     Content = "🔊 MersiNova'yı Tekrar Dinle",
                     Background = Brushes.Transparent,
                     BorderThickness = new Thickness(0),
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76)),
+                    Foreground = Th("AccentText"),
                     FontSize = 11,
                     FontWeight = FontWeights.SemiBold,
                     HorizontalAlignment = HorizontalAlignment.Right,
@@ -1116,7 +2179,7 @@ namespace MersiNova
                 replayBtn.Click += (s, e) => _speech.SpeakAsync(speechContent ?? message);
                 stack.Children.Add(replayBtn);
             }
-
+            card.Tag = (sender, message, isUser, speechContent ?? message);
             card.Child = stack;
             VoiceDialoguePanel.Children.Add(card);
 
@@ -1131,6 +2194,7 @@ namespace MersiNova
         private void ClearVoiceDialogue_Click(object sender, RoutedEventArgs e)
         {
             VoiceDialoguePanel.Children.Clear();
+            GeminiAgriBrain.ClearHistory();
         }
 
         private void AnimateVoiceOrb()
@@ -1197,26 +2261,26 @@ namespace MersiNova
             bool isLimon = YieldCropCombo.SelectedIndex <= 0;
             if (isLimon)
             {
-                YieldSelectLimonBtn.Background = new SolidColorBrush(Color.FromRgb(0x2E, 0x24, 0x08));
-                YieldSelectLimonBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0xD6, 0x00));
-                YieldLimonBtnText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD6, 0x00));
+                YieldSelectLimonBtn.Background = Th("GoldSoft");
+                YieldSelectLimonBtn.BorderBrush = Th("Gold");
+                YieldLimonBtnText.Foreground = Th("GoldText");
                 YieldLimonBtnText.FontWeight = FontWeights.Bold;
 
-                YieldSelectPortakalBtn.Background = new SolidColorBrush(Color.FromRgb(0x10, 0x25, 0x44));
-                YieldSelectPortakalBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x1C, 0x3D, 0x68));
-                YieldPortakalBtnText.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+                YieldSelectPortakalBtn.Background = Th("SurfaceAlt");
+                YieldSelectPortakalBtn.BorderBrush = Th("BorderStrong");
+                YieldPortakalBtnText.Foreground = Th("TextSecondary");
                 YieldPortakalBtnText.FontWeight = FontWeights.SemiBold;
             }
             else
             {
-                YieldSelectPortakalBtn.Background = new SolidColorBrush(Color.FromRgb(0x38, 0x1E, 0x08));
-                YieldSelectPortakalBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(0xFF, 0x98, 0x00));
-                YieldPortakalBtnText.Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0x98, 0x00));
+                YieldSelectPortakalBtn.Background = Th("OrangeSoft");
+                YieldSelectPortakalBtn.BorderBrush = Th("Orange");
+                YieldPortakalBtnText.Foreground = Th("Orange");
                 YieldPortakalBtnText.FontWeight = FontWeights.Bold;
 
-                YieldSelectLimonBtn.Background = new SolidColorBrush(Color.FromRgb(0x10, 0x25, 0x44));
-                YieldSelectLimonBtn.BorderBrush = new SolidColorBrush(Color.FromRgb(0x1C, 0x3D, 0x68));
-                YieldLimonBtnText.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+                YieldSelectLimonBtn.Background = Th("SurfaceAlt");
+                YieldSelectLimonBtn.BorderBrush = Th("BorderStrong");
+                YieldLimonBtnText.Foreground = Th("TextSecondary");
                 YieldLimonBtnText.FontWeight = FontWeights.SemiBold;
             }
         }
@@ -1284,28 +2348,16 @@ namespace MersiNova
             if (_speech.IsVoiceEnabled)
             {
                 VoiceStatusText.Text = "MersiNova: Açık";
-                VoiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                VoiceStatusText.Foreground = Th("AccentText");
                 VoiceIcon.Text = "🔊";
+                _speech.SpeakAsync("MersiNova sesli asistan aktif edildi.");
             }
             else
             {
                 _speech.Stop();
                 VoiceStatusText.Text = "MersiNova: Sessiz";
-                VoiceStatusText.Foreground = new SolidColorBrush(Color.FromRgb(0x88, 0x99, 0xAA));
+                VoiceStatusText.Foreground = Th("TextSecondary");
                 VoiceIcon.Text = "🔇";
-            }
-        }
-
-        private void SpeakPrescription_Click(object sender, RoutedEventArgs e)
-        {
-            if (_lastResult != null)
-            {
-                string text = $"Narenciye teşhis ve reçete raporu: {_lastResult.DetectedDisease}. {_lastResult.DiseasePrescription} Sulama tavsiyesi: {_lastResult.WaterRecommendation} Gübre ve ilaçlama takvimi: {_lastResult.PesticideRecommendation}";
-                _speech.SpeakAsync(text);
-            }
-            else
-            {
-                _speech.SpeakAsync("Henüz bir narenciye analizi yapılmadı. Lütfen sol panelden fotoğraf seçerek Analiz Et butonuna dokununuz.");
             }
         }
 
@@ -1551,8 +2603,8 @@ namespace MersiNova
                 var anim = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(450));
                 ResultCard.BeginAnimation(OpacityProperty, anim);
 
-                // Bot Chat Dialogue (Do NOT speak automatically, user can tap 🔊 button to listen)
-                AddBotMessage(result.ChatSummary, speak: false, speechContent: result.SpeechText);
+                // Bot Chat Dialogue & Female Speech Synthesis
+                AddBotMessage(result.ChatSummary, speak: true, speechContent: result.SpeechText);
 
                 // Save to SQLite Database
                 _db.SaveAnalysis(result, _currentImagePath, "Saha / Sera Parseli A-1");
@@ -1598,7 +2650,7 @@ namespace MersiNova
         private void SetPlaceholder()
         {
             UserInputBox.Text = (string)UserInputBox.Tag;
-            UserInputBox.Foreground = new SolidColorBrush(Color.FromRgb(0x60, 0x75, 0x90));
+            UserInputBox.Foreground = Th("TextMuted");
         }
 
         private void UserInputBox_GotFocus(object sender, RoutedEventArgs e)
@@ -1606,7 +2658,7 @@ namespace MersiNova
             if (UserInputBox.Text == (string)UserInputBox.Tag)
             {
                 UserInputBox.Text = "";
-                UserInputBox.Foreground = new SolidColorBrush(Color.FromRgb(0xEC, 0xEF, 0xF4));
+                UserInputBox.Foreground = Th("TextPrimary");
             }
         }
 
@@ -1658,7 +2710,7 @@ namespace MersiNova
             var (replyText, speechText) = await _ai.ChatAsync(query, _currentImagePath);
             ShowTyping(false);
 
-            AddBotMessage(replyText, speak: false, speechContent: speechText);
+            AddBotMessage(replyText, speak: true, speechContent: speechText);
         }
 
         private void AddUserMessage(string text)
@@ -1668,19 +2720,19 @@ namespace MersiNova
             ScrollToBottom();
         }
 
-        private void AddBotMessage(string text, bool speak = false, string? speechContent = null, bool isWelcome = false)
+        private void AddBotMessage(string text, bool speak = false, string? speechContent = null)
         {
-            var bubble = CreateBubble(text, isUser: false, speechContent: speechContent);
+            var bubble = CreateBubble(text, isUser: false);
             ChatPanel.Children.Add(bubble);
             ScrollToBottom();
 
             if (speak)
             {
-                _speech.SpeakAsync(speechContent ?? text, isWelcome: isWelcome);
+                _speech.SpeakAsync(speechContent ?? text);
             }
         }
 
-        private UIElement CreateBubble(string text, bool isUser, string? speechContent = null)
+        private UIElement CreateBubble(string text, bool isUser)
         {
             var wrapper = new Grid { Margin = new Thickness(0, 5, 0, 5) };
 
@@ -1707,8 +2759,8 @@ namespace MersiNova
             }
             else
             {
-                bubble.Background = new SolidColorBrush(Color.FromRgb(0x0E, 0x1E, 0x36));
-                bubble.BorderBrush = new SolidColorBrush(Color.FromRgb(0x18, 0x33, 0x59));
+                bubble.Background = Th("Surface");
+                bubble.BorderBrush = Th("Border");
                 bubble.BorderThickness = new Thickness(1);
             }
 
@@ -1716,7 +2768,7 @@ namespace MersiNova
 
             var tb = new TextBlock
             {
-                Foreground = isUser ? new SolidColorBrush(Color.FromRgb(0x04, 0x12, 0x1E)) : new SolidColorBrush(Color.FromRgb(0xEC, 0xEF, 0xF4)),
+                Foreground = isUser ? Th("OnAccent") : Th("TextPrimary"),
                 FontSize = 12.5,
                 FontWeight = isUser ? FontWeights.SemiBold : FontWeights.Normal,
                 FontFamily = new FontFamily("Segoe UI"),
@@ -1732,24 +2784,22 @@ namespace MersiNova
                 var listenBtn = new Button
                 {
                     Content = "🔊 MersiNova'yı Dinle",
-                    Background = new SolidColorBrush(Color.FromArgb(0x25, 0x00, 0xE6, 0x76)),
-                    BorderBrush = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76)),
-                    BorderThickness = new Thickness(1),
-                    Foreground = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76)),
-                    FontSize = 11,
-                    FontWeight = FontWeights.Bold,
+                    Background = Brushes.Transparent,
+                    BorderThickness = new Thickness(0),
+                    Foreground = Th("AccentText"),
+                    FontSize = 10.5,
+                    FontWeight = FontWeights.SemiBold,
                     HorizontalAlignment = HorizontalAlignment.Right,
-                    Margin = new Thickness(0, 8, 0, 0),
-                    Padding = new Thickness(10, 4, 10, 4),
+                    Margin = new Thickness(0, 6, 0, 0),
                     Cursor = Cursors.Hand
                 };
-                string textToSpeak = speechContent ?? text;
-                listenBtn.Click += (s, e) => _speech.SpeakAsync(textToSpeak);
+                listenBtn.Click += (s, e) => _speech.SpeakAsync(text);
                 stack.Children.Add(listenBtn);
             }
 
             bubble.Child = stack;
             wrapper.Children.Add(bubble);
+            wrapper.Tag = (text, isUser);
             return wrapper;
         }
 

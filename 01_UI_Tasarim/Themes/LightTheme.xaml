@@ -1,0 +1,22 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <SolidColorBrush x:Key="BgWindow" Color="#F4F7FA"/>
+    <SolidColorBrush x:Key="BgDark" Color="#EAF0F6"/>
+    <SolidColorBrush x:Key="BgCard" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="BgCardAlt" Color="#F0F5FA"/>
+    <SolidColorBrush x:Key="BgPanel" Color="#E6EEF6"/>
+    <SolidColorBrush x:Key="BgChip" Color="#EBF2F7"/>
+
+    <SolidColorBrush x:Key="BorderMain" Color="#CFD9E3"/>
+    <SolidColorBrush x:Key="BorderChip" Color="#C2D0DF"/>
+
+    <SolidColorBrush x:Key="TextPrimary" Color="#12202F"/>
+    <SolidColorBrush x:Key="TextSecondary" Color="#4A6075"/>
+    <SolidColorBrush x:Key="TextMuted" Color="#6E8296"/>
+
+    <SolidColorBrush x:Key="AccentGreen" Color="#1E9E56"/>
+    <SolidColorBrush x:Key="AccentGreenDark" Color="#147A40"/>
+    <SolidColorBrush x:Key="AccentGold" Color="#D68206"/>
+
+</ResourceDictionary>

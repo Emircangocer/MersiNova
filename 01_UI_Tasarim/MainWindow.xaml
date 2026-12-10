@@ -5,21 +5,22 @@
         Height="880" Width="1440"
         MinHeight="720" MinWidth="1180"
         WindowStartupLocation="CenterScreen"
-        Background="#081220"
+        Background="{DynamicResource BgCard}"
         FontFamily="Segoe UI">
 
     <Window.Resources>
+
         <Style x:Key="DotStyle" TargetType="Ellipse">
             <Setter Property="Width" Value="7"/>
             <Setter Property="Height" Value="7"/>
-            <Setter Property="Fill" Value="#00E676"/>
+            <Setter Property="Fill" Value="{DynamicResource AccentGreen}"/>
             <Setter Property="Margin" Value="2,0"/>
         </Style>
 
         <!-- Modern Horizontal Chip Style -->
         <Style x:Key="QuickChipStyle" TargetType="Button">
-            <Setter Property="Background" Value="#102544"/>
-            <Setter Property="Foreground" Value="#B2C7DF"/>
+            <Setter Property="Background" Value="{DynamicResource BgCardAlt}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
             <Setter Property="FontSize" Value="11.5"/>
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Cursor" Value="Hand"/>
@@ -29,15 +30,15 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
                         <Border x:Name="bd" Background="{TemplateBinding Background}"
-                                BorderBrush="#1C3D68" BorderThickness="1.2"
+                                BorderBrush="{DynamicResource BorderChip}" BorderThickness="1.2"
                                 CornerRadius="14" Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#173E6D"/>
-                                <Setter TargetName="bd" Property="BorderBrush" Value="#00E676"/>
-                                <Setter Property="Foreground" Value="#00E676"/>
+                                <Setter TargetName="bd" Property="Background" Value="{DynamicResource BgCard}"/>
+                                <Setter TargetName="bd" Property="BorderBrush" Value="{DynamicResource AccentGreen}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentGreen}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -47,7 +48,7 @@
 
         <Style x:Key="SliderInputStyle" TargetType="Slider">
             <Setter Property="Margin" Value="0,6,0,10"/>
-            <Setter Property="Foreground" Value="#00E676"/>
+            <Setter Property="Foreground" Value="{DynamicResource AccentGreen}"/>
             <Setter Property="IsSnapToTickEnabled" Value="True"/>
         </Style>
 
@@ -58,20 +59,20 @@
                               IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                     <ToggleButton.Template>
                         <ControlTemplate TargetType="ToggleButton">
-                            <Border x:Name="Border" Background="#0C203A" BorderBrush="#00E676" BorderThickness="1.5" CornerRadius="10">
+                            <Border x:Name="Border" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource AccentGreen}" BorderThickness="1.5" CornerRadius="10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*"/>
                                         <ColumnDefinition Width="34"/>
                                     </Grid.ColumnDefinitions>
-                                    <Border Grid.Column="1" Background="#102544" CornerRadius="0,8,8,0">
-                                        <TextBlock Text="▼" Foreground="#00E676" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    <Border Grid.Column="1" Background="{DynamicResource BgCardAlt}" CornerRadius="0,8,8,0">
+                                        <TextBlock Text="▼" Foreground="{DynamicResource AccentGreen}" FontSize="11" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                     </Border>
                                 </Grid>
                             </Border>
                             <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                    <Setter TargetName="Border" Property="BorderBrush" Value="#FFD600"/>
+                                    <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource AccentGold}"/>
                                 </Trigger>
                             </ControlTemplate.Triggers>
                         </ControlTemplate>
@@ -79,7 +80,7 @@
                 </ToggleButton>
                 <TextBlock x:Name="SelectedItemText" IsHitTestVisible="False"
                            Text="{Binding Path=SelectedItem, RelativeSource={RelativeSource TemplatedParent}}"
-                           Foreground="#ECEFF4" FontWeight="Bold" FontSize="12.5"
+                           Foreground="{DynamicResource TextPrimary}" FontWeight="Bold" FontSize="12.5"
                            VerticalAlignment="Center" HorizontalAlignment="Left"
                            Margin="14,0,38,0"/>
                 <Popup x:Name="Popup" Placement="Bottom"
@@ -87,9 +88,9 @@
                        AllowsTransparency="True" Focusable="False"
                        PopupAnimation="Slide">
                     <Grid x:Name="DropDown" MinWidth="{TemplateBinding ActualWidth}" MaxHeight="{TemplateBinding MaxDropDownHeight}" SnapsToDevicePixels="True">
-                        <Border x:Name="DropDownBorder" Background="#0A182C" BorderBrush="#1C3D68" BorderThickness="1.5" CornerRadius="10" Margin="0,4,0,0">
+                        <Border x:Name="DropDownBorder" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderChip}" BorderThickness="1.5" CornerRadius="10" Margin="0,4,0,0">
                             <Border.Effect>
-                                <DropShadowEffect Color="#000000" BlurRadius="12" ShadowDepth="4" Opacity="0.5"/>
+                                <DropShadowEffect Color="#000000" BlurRadius="12" ShadowDepth="4" Opacity="0.22"/>
                             </Border.Effect>
                             <ScrollViewer Margin="4" SnapsToDevicePixels="True">
                                 <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Cycle"/>
@@ -99,26 +100,25 @@
                 </Popup>
             </Grid>
         </ControlTemplate>
-        
 
         <Style x:Key="ModernCitrusComboBoxStyle" TargetType="ComboBox">
             <Setter Property="Template" Value="{StaticResource ModernCitrusComboBoxTemplate}"/>
             <Setter Property="ItemContainerStyle">
                 <Setter.Value>
                     <Style TargetType="ComboBoxItem">
-                        <Setter Property="Background" Value="#0A182C"/>
-                        <Setter Property="Foreground" Value="#ECEFF4"/>
+                        <Setter Property="Background" Value="{DynamicResource BgCard}"/>
+                        <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
                         <Setter Property="FontWeight" Value="Bold"/>
                         <Setter Property="FontSize" Value="12.5"/>
                         <Setter Property="Padding" Value="12,9"/>
                         <Style.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Background" Value="#16325C"/>
-                                <Setter Property="Foreground" Value="#00E676"/>
+                                <Setter Property="Background" Value="{DynamicResource BgCardAlt}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentGreen}"/>
                             </Trigger>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter Property="Background" Value="#1B3A6B"/>
-                                <Setter Property="Foreground" Value="#FFD600"/>
+                                <Setter Property="Background" Value="{DynamicResource BgCardAlt}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource AccentGold}"/>
                             </Trigger>
                         </Style.Triggers>
                     </Style>
@@ -136,9 +136,9 @@
         </Grid.RowDefinitions>
 
         <!-- ==================== HEADER ==================== -->
-        <Border Grid.Row="0" Background="#0C1B33" BorderBrush="#183256" BorderThickness="0,0,0,1" Height="62">
+        <Border Grid.Row="0" Background="{DynamicResource BgCard}" BorderBrush="{DynamicResource BorderMain}" BorderThickness="0,0,0,1" Height="62">
             <Border.Effect>
-                <DropShadowEffect Color="#000000" Opacity="0.45" ShadowDepth="3" BlurRadius="12"/>
+                <DropShadowEffect Color="#000000" Opacity="0.14" ShadowDepth="3" BlurRadius="12"/>
             </Border.Effect>
             <Grid Margin="18,0">
                 <Grid.ColumnDefinitions>
@@ -152,103 +152,129 @@
                     <Border Width="38" Height="38" CornerRadius="10" Margin="0,0,10,0">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#FFD600" Offset="0"/>
-                                <GradientStop Color="#00E676" Offset="1"/>
+                                <GradientStop Color="{DynamicResource GradGold}" Offset="0"/>
+                                <GradientStop Color="{DynamicResource GradA}" Offset="1"/>
                             </LinearGradientBrush>
                         </Border.Background>
                         <TextBlock Text="🌱" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                     </Border>
                     <StackPanel VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Mersi" FontSize="20" FontWeight="ExtraBold" Foreground="#ECEFF4"/>
-                            <TextBlock Text="Nova" FontSize="20" FontWeight="ExtraBold" Foreground="#FFD600"/>
-                            <Border Background="#0E2D20" BorderBrush="#1C5E43" BorderThickness="1" CornerRadius="6" Padding="6,2" Margin="7,0,0,0" VerticalAlignment="Center">
-                                <TextBlock Text="Akıllı Tarım AI" FontSize="9.5" FontWeight="Bold" Foreground="#00E676"/>
+                            <TextBlock Text="Mersi" FontSize="20" FontWeight="ExtraBold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock Text="Nova" FontSize="20" FontWeight="ExtraBold" Foreground="{DynamicResource AccentGold}"/>
+                            <Border Background="{DynamicResource BgCardAlt}" BorderBrush="{DynamicResource BorderMain}" BorderThickness="1" CornerRadius="6" Margin="7,0,0,0" Padding="6,2" VerticalAlignment="Center">
+                                <TextBlock Text="Akıllı Tarım AI" FontSize="9.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="Akıllı Meyve Teşhis, Ziraat &amp; Saha Danışmanı" FontSize="10.5" Foreground="#7E93AA"/>
+                        <TextBlock Text="Akıllı Meyve Teşhis, Ziraat &amp; Saha Danışmanı" FontSize="10.5" Foreground="{DynamicResource TextSecondary}"/>
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Navigation Tabs (Saha Analizi | Sesli Sohbet | Rekolte | SQL | Hava Durumu) -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                    <Button x:Name="TabAnalizBtn" Click="TabAnaliz_Click"
-                            Background="#16325C" Foreground="#00E676" FontWeight="Bold" FontSize="12"
-                            Cursor="Hand" Padding="12,6" Margin="2,0" BorderThickness="0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
-                                    <TextBlock Text="🌿  Saha Analizi" Foreground="{TemplateBinding Foreground}"/>
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                <!-- Navigation Tabs (Saha Analizi | Sesli Sohbet | Rekolte | Toprak-Su | Destekler | Hava Durumu) -->
+                <Viewbox Grid.Column="1" Stretch="Uniform" StretchDirection="DownOnly" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0">
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <Button x:Name="TabAnalizBtn" Click="TabAnaliz_Click"
+                                Background="{DynamicResource SurfaceHi}" Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="11.5"
+                                Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="🌿 Saha Analizi" Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
 
-                    <Button x:Name="TabVoiceChatBtn" Click="TabVoiceChat_Click"
-                            Background="Transparent" Foreground="#8899AA" FontWeight="SemiBold" FontSize="12"
-                            Cursor="Hand" Padding="12,6" Margin="2,0" BorderThickness="0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
-                                    <TextBlock Text="🎙️  Sesli Asistan" Foreground="{TemplateBinding Foreground}"/>
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                        <Button x:Name="TabVoiceChatBtn" Click="TabVoiceChat_Click"
+                                Background="Transparent" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" FontSize="11.5"
+                                Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="🎙️ Sesli Asistan" Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
 
-                    <Button x:Name="TabRekolteBtn" Click="TabRekolte_Click"
-                            Background="Transparent" Foreground="#8899AA" FontWeight="SemiBold" FontSize="12"
-                            Cursor="Hand" Padding="12,6" Margin="2,0" BorderThickness="0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
-                                    <TextBlock Text="🌾  Rekolte" Foreground="{TemplateBinding Foreground}"/>
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                        <Button x:Name="TabRekolteBtn" Click="TabRekolte_Click"
+                                Background="Transparent" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" FontSize="11.5"
+                                Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="🌾 Rekolte" Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
 
-                    <Button x:Name="TabSqlBtn" Click="TabSql_Click"
-                            Background="Transparent" Foreground="#8899AA" FontWeight="SemiBold" FontSize="12"
-                            Cursor="Hand" Padding="12,6" Margin="2,0" BorderThickness="0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
-                                    <TextBlock Text="📊  Veritabanı" Foreground="{TemplateBinding Foreground}"/>
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
+                        <Button x:Name="TabSqlBtn" Visibility="Collapsed" Click="TabSql_Click"
+                                Background="Transparent" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" FontSize="11.5"
+                                Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="📊 Veritabanı" Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
 
-                    <Button x:Name="TabWeatherBtn" Click="TabWeather_Click"
-                            Background="Transparent" Foreground="#8899AA" FontWeight="SemiBold" FontSize="12"
-                            Cursor="Hand" Padding="12,6" Margin="2,0" BorderThickness="0">
-                        <Button.Template>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
-                                    <TextBlock Text="🌤️  Hava Durumu" Foreground="{TemplateBinding Foreground}"/>
-                                </Border>
-                            </ControlTemplate>
-                        </Button.Template>
-                    </Button>
-                </StackPanel>
+                        <Button x:Name="TabToprakSuBtn" Click="TabToprakSu_Click"
+                                Background="Transparent" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" FontSize="11.5"
+                                Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="🌱 Toprak - Su" Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Button x:Name="TabDesteklerBtn" Click="TabDestekler_Click"
+                                Background="Transparent" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" FontSize="11.5"
+                                Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="🏛️ Destekler" Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Button x:Name="TabWeatherBtn" Click="TabWeather_Click"
+                                Background="Transparent" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" FontSize="11.5"
+                                Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="🌤️ Hava Durumu" Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+                    </StackPanel>
+                </Viewbox>
 
                 <!-- Header Right Badges & Controls (Neat, Balanced & Non-overlapping) -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                     <!-- User & Location Badge -->
-                    <Border Background="#102544" BorderBrush="#1C3D68" BorderThickness="1.2" CornerRadius="14" Padding="10,5" Margin="0,0,8,0">
+                    <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2" CornerRadius="14" Padding="10,5" Margin="0,0,8,0">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="👤" FontSize="11" Margin="0,0,4,0"/>
-                            <TextBlock x:Name="HeaderUsernameText" Text="arda" Foreground="#00E676" FontWeight="Bold" FontSize="11" Margin="0,0,6,0"/>
+                            <TextBlock x:Name="HeaderUsernameText" Text="arda" Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="11" Margin="0,0,6,0"/>
                             <TextBlock Text="📍" FontSize="11" Margin="0,0,3,0"/>
-                            <TextBlock x:Name="HeaderLocationText" Text="Mersin / Erdemli" Foreground="#FFD600" FontWeight="SemiBold" FontSize="11"
-                                       MaxWidth="130" TextTrimming="CharacterEllipsis" ToolTip="Doğrulanan Parsel Konumu"/>
+                            <TextBlock x:Name="HeaderLocationText" Text="Mersin / Erdemli" Foreground="{DynamicResource GoldText}" FontWeight="SemiBold" FontSize="11"
+                                       MaxWidth="90" TextTrimming="CharacterEllipsis" ToolTip="Doğrulanan Parsel Konumu"/>
                         </StackPanel>
                     </Border>
 
                     <!-- Weather Early Warning Alert Bell Button -->
                     <Button x:Name="AlertBellButton" Click="ToggleAlertBanner_Click"
-                            Background="#0E2442" BorderBrush="#1C4578" BorderThickness="1.2"
+                            Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2"
                             Padding="10,5" Margin="0,0,8,0" Cursor="Hand" ToolTip="Uyarılandırma Sistemini Göster / Gizle">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
@@ -256,12 +282,12 @@
                                         BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14" Padding="{TemplateBinding Padding}">
                                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                         <TextBlock Text="🔔" FontSize="11" Margin="0,0,5,0"/>
-                                        <TextBlock Text="Uyarı Sistemi" Foreground="#64B5F6" FontSize="11" FontWeight="SemiBold"/>
+                                       
                                     </StackPanel>
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="bbd" Property="Background" Value="#173B6B"/>
+                                        <Setter TargetName="bbd" Property="Background" Value="{DynamicResource SurfaceHi}"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -270,7 +296,7 @@
 
                     <!-- MersiNova Voice Toggle Button -->
                     <Button x:Name="VoiceToggleButton" Click="VoiceToggle_Click"
-                            Background="#102544" BorderBrush="#1E3E6B" BorderThickness="1.2"
+                            Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2"
                             Cursor="Hand" Padding="10,5" Margin="0,0,8,0" ToolTip="MersiNova Sesli Asistanını Aç/Kapat">
                         <Button.Template>
                             <ControlTemplate TargetType="Button">
@@ -281,28 +307,48 @@
                                 </Border>
                                 <ControlTemplate.Triggers>
                                     <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter TargetName="vbd" Property="Background" Value="#17345E"/>
+                                        <Setter TargetName="vbd" Property="Background" Value="{DynamicResource SurfaceHi}"/>
                                     </Trigger>
                                 </ControlTemplate.Triggers>
                             </ControlTemplate>
                         </Button.Template>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock x:Name="VoiceIcon" Text="🔊" FontSize="12" Margin="0,0,5,0"/>
-                            <TextBlock x:Name="VoiceStatusText" Text="MersiNova: Açık" FontSize="11" FontWeight="SemiBold" Foreground="#00E676"/>
+                            <TextBlock x:Name="VoiceStatusText" Text="MersiNova: Açık" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}"/>
                         </StackPanel>
                     </Button>
 
                     <!-- System Status Badge -->
-                    <Border Background="#102544" CornerRadius="14" Padding="9,5" ToolTip="SQLite Veritabanı ve YOLO v8 Yapay Zeka Hazır">
+                    <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="9,5" ToolTip="SQLite Veritabanı ve YOLO v8 Yapay Zeka Hazır">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="7" Height="7" Fill="#00E676" Margin="0,0,5,0">
+                            <Ellipse Width="7" Height="7" Fill="{DynamicResource Accent}" Margin="0,0,5,0">
                                 <Ellipse.Effect>
                                     <DropShadowEffect Color="#00E676" BlurRadius="5" ShadowDepth="0"/>
                                 </Ellipse.Effect>
                             </Ellipse>
-                            <TextBlock Text="AI &amp; SQL Aktif" Foreground="#ECEFF4" FontSize="10.5" FontWeight="SemiBold"/>
+                            <TextBlock Text="AI Aktif" Foreground="{DynamicResource TextPrimary}" FontSize="10.5" FontWeight="SemiBold"/>
                         </StackPanel>
                     </Border>
+                    <!-- Sağ Üst Tema Mod Butonu (Açık / Koyu) -->
+                    <Button x:Name="ThemeToggleButton" Click="ToggleTheme_Click"
+        Background="{DynamicResource BgCardAlt}" BorderBrush="{DynamicResource BorderChip}" BorderThickness="1.2"
+        Padding="10,5" Margin="8,0,0,0" Cursor="Hand" ToolTip="Açık Mod / Koyu Mod Geçişi">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="tbd" Background="{TemplateBinding Background}"
+                    BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    CornerRadius="14" Padding="{TemplateBinding Padding}">
+                                    <TextBlock x:Name="ThemeToggleText" Text="☀ Açık Mod"
+                           Foreground="{DynamicResource AccentGold}" FontSize="11" FontWeight="Bold"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="tbd" Property="BorderBrush" Value="{DynamicResource AccentGreen}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
                 </StackPanel>
             </Grid>
         </Border>
@@ -317,7 +363,7 @@
             <!-- ==================== TOP WARNING SYSTEM & SAMPLE TEST BAR ==================== -->
             <StackPanel Grid.Row="0">
                 <!-- UYARILANDIRMA SİSTEMİ BİLGİLENDİRME & ÖRNEK BUTONU -->
-                <Border x:Name="WarningSystemBar" Background="#0B1A30" BorderBrush="#1C3F70" BorderThickness="0,0,0,1"
+                <Border x:Name="WarningSystemBar" Background="{DynamicResource AppBg}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="0,0,0,1"
                         Padding="18,9" Visibility="Visible">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -327,28 +373,28 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Sol: Uyarılandırma Sistemi Rozeti -->
-                        <Border Grid.Column="0" Background="#11294D" BorderBrush="#20518E" BorderThickness="1.2" CornerRadius="8" 
+                        <Border Grid.Column="0" Background="{DynamicResource SurfaceHi}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2" CornerRadius="8" 
                                 Padding="11,5" Margin="0,0,14,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="🛡️" FontSize="13" Margin="0,0,6,0"/>
-                                <TextBlock Text="UYARILANDIRMA SİSTEMİ" Foreground="#64B5F6" FontSize="11.5" FontWeight="Bold"/>
+                                <TextBlock Text="UYARILANDIRMA SİSTEMİ" Foreground="{DynamicResource BlueText}" FontSize="11.5" FontWeight="Bold"/>
                             </StackPanel>
                         </Border>
 
                         <!-- Orta: Anlık hava değişimi ve bahçeye zarar veren konularda uyarı vereceğini anlatan metin -->
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,14,0">
                             <TextBlock TextWrapping="Wrap" VerticalAlignment="Center">
-                                <Run Text="Anlık meteorolojik hava değişimleri" Foreground="#00E676" FontWeight="Bold" FontSize="11.5"/>
-                                <Run Text=" (şiddetli rüzgar, fırtına, ani dolu, don olayları) ve " Foreground="#ECEFF4" FontSize="11.5"/>
-                                <Run Text="bahçenize zarar veren kritik konularda" Foreground="#FFD54F" FontWeight="Bold" FontSize="11.5"/>
-                                <Run Text=" sistem sizi önceden uyararak koruyucu zirai tedbir almanızı sağlar." Foreground="#ECEFF4" FontSize="11.5"/>
+                                <Run Text="Anlık meteorolojik hava değişimleri" Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="11.5"/>
+                                <Run Text=" (şiddetli rüzgar, fırtına, ani dolu, don olayları) ve " Foreground="{DynamicResource TextPrimary}" FontSize="11.5"/>
+                                <Run Text="bahçenize zarar veren kritik konularda" Foreground="{DynamicResource GoldText}" FontWeight="Bold" FontSize="11.5"/>
+                                <Run Text=" sistem sizi önceden uyararak koruyucu zirai tedbir almanızı sağlar." Foreground="{DynamicResource TextPrimary}" FontSize="11.5"/>
                             </TextBlock>
                         </StackPanel>
 
                         <!-- Sağ: 'Örnek' Boşluğu / Butonu -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button x:Name="SampleAlertButton" Click="ShowSampleWarningToast_Click"
-                                    Background="#102E4E" BorderBrush="#00E676" BorderThickness="1.5"
+                                    Background="{DynamicResource SurfaceHi}" BorderBrush="{DynamicResource Accent}" BorderThickness="1.5"
                                     Cursor="Hand" Padding="14,6" ToolTip="Örnek uyarı bildirimini test et (10 saniye ekranda kalır)">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
@@ -356,13 +402,13 @@
                                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <TextBlock Text="🔔" FontSize="12" Margin="0,0,6,0"/>
-                                                <TextBlock Text="Örnek Uyarı Göster" Foreground="#00E676" FontSize="11.5" FontWeight="Bold"/>
+                                                <TextBlock Text="Örnek Uyarı Göster" Foreground="{DynamicResource AccentText}" FontSize="11.5" FontWeight="Bold"/>
                                             </StackPanel>
                                         </Border>
                                         <ControlTemplate.Triggers>
                                             <Trigger Property="IsMouseOver" Value="True">
-                                                <Setter TargetName="sampleBd" Property="Background" Value="#00E676"/>
-                                                <Setter Property="Foreground" Value="#0A182F"/>
+                                                <Setter TargetName="sampleBd" Property="Background" Value="{DynamicResource Accent}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource OnAccent}"/>
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
@@ -373,7 +419,7 @@
                 </Border>
 
                 <!-- Canlı Meteoroloji Banner'ı (Gerektiğinde Açılabilir, Başlangıçta Kapalı) -->
-                <Border x:Name="AlertBannerBar" Background="#140810" BorderBrush="#E74C3C" BorderThickness="0,0,0,1"
+                <Border x:Name="AlertBannerBar" Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}" BorderThickness="0,0,0,1"
                         Padding="18,7" Visibility="Collapsed">
                     <Grid>
                         <Grid.ColumnDefinitions>
@@ -383,38 +429,38 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- Alert Pulse Icon -->
-                        <Border Background="#4A1218" CornerRadius="8" Width="30" Height="30" Margin="0,0,12,0" VerticalAlignment="Center">
+                        <Border Background="{DynamicResource DangerSoft}" CornerRadius="8" Width="30" Height="30" Margin="0,0,12,0" VerticalAlignment="Center">
                             <TextBlock Text="⚡" FontSize="15" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
 
                         <!-- Center Alerts: Two clear badges side by side with clean descriptions -->
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <!-- Dolu Uyarısı Badge -->
-                            <Border x:Name="AlertHailBadgeBorder" Background="#0C253C" BorderBrush="#00E676" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="0,0,10,0">
+                            <Border x:Name="AlertHailBadgeBorder" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Accent}" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="0,0,10,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock x:Name="AlertHailTitleText" Text="🛡️ DOLU DURUMU" Foreground="#00E676" FontSize="10.5" FontWeight="Bold" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="AlertHailText" Text="Dolu riski bulunmuyor; hava emniyetli." Foreground="#ECEFF4" FontSize="11" FontWeight="Medium" MaxWidth="280" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="AlertHailTitleText" Text="🛡️ DOLU DURUMU" Foreground="{DynamicResource AccentText}" FontSize="10.5" FontWeight="Bold" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="AlertHailText" Text="Dolu riski bulunmuyor; hava emniyetli." Foreground="{DynamicResource TextPrimary}" FontSize="11" FontWeight="Medium" MaxWidth="280" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Border>
 
                             <!-- Yağmur Uyarısı Badge -->
-                            <Border x:Name="AlertRainBadgeBorder" Background="#0C253C" BorderBrush="#38BDF8" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="0,0,10,0">
+                            <Border x:Name="AlertRainBadgeBorder" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Blue}" BorderThickness="1" CornerRadius="6" Padding="8,3" Margin="0,0,10,0">
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock x:Name="AlertRainTitleText" Text="☀️ YAĞIŞ RAPORU" Foreground="#80D8FF" FontSize="10.5" FontWeight="Bold" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="AlertRainText" Text="Aşırı sağanak beklenmiyor; narenciye için elverişli." Foreground="#B3E5FC" FontSize="11" FontWeight="Medium" MaxWidth="320" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="AlertRainTitleText" Text="☀️ YAĞIŞ RAPORU" Foreground="{DynamicResource BlueText}" FontSize="10.5" FontWeight="Bold" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="AlertRainText" Text="Aşırı sağanak beklenmiyor; narenciye için elverişli." Foreground="{DynamicResource BlueText}" FontSize="11" FontWeight="Medium" MaxWidth="320" TextTrimming="CharacterEllipsis"/>
                                 </StackPanel>
                             </Border>
 
                             <!-- Real-time Location Weather Ticker -->
-                            <Border Background="#102544" BorderBrush="#1C3D68" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
-                                <TextBlock x:Name="LiveWeatherTickerText" Text="📍 Anlık: 23°C • Nem: %61 • Rüzgar: 13 km/s" Foreground="#00E676" FontSize="10.5" FontWeight="SemiBold"/>
+                            <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                                <TextBlock x:Name="LiveWeatherTickerText" Text="📍 Anlık: 23°C • Nem: %61 • Rüzgar: 13 km/s" Foreground="{DynamicResource AccentText}" FontSize="10.5" FontWeight="SemiBold"/>
                             </Border>
                         </StackPanel>
 
                         <!-- Right Actions: Voice Speak Alert & Dismiss Button -->
                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Click="SpeakWeatherAlert_Click"
-                                    Background="#2A101C" BorderBrush="#FF5252" BorderThickness="1"
+                                    Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}" BorderThickness="1"
                                     Padding="9,4" Margin="0,0,8,0" Cursor="Hand" ToolTip="Uyarının Detaylarını MersiNova'dan Dinle">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
@@ -422,7 +468,7 @@
                                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}">
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="🔊" FontSize="11" Margin="0,0,5,0"/>
-                                                <TextBlock Text="MersiNova'yı Dinle" Foreground="#FF8A80" FontSize="11" FontWeight="Bold"/>
+                                                <TextBlock Text="MersiNova'yı Dinle" Foreground="{DynamicResource DangerText}" FontSize="11" FontWeight="Bold"/>
                                             </StackPanel>
                                         </Border>
                                     </ControlTemplate>
@@ -430,11 +476,11 @@
                             </Button>
 
                             <Button Click="DismissAlert_Click"
-                                    Width="26" Height="26" Background="#260C14" BorderThickness="0" Cursor="Hand" ToolTip="Uyarı Çubuğunu Gizle">
+                                    Width="26" Height="26" Background="{DynamicResource DangerSoft}" BorderThickness="0" Cursor="Hand" ToolTip="Uyarı Çubuğunu Gizle">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="{TemplateBinding Background}" CornerRadius="13">
-                                            <TextBlock Text="✕" Foreground="#FF8A80" FontSize="11" FontWeight="Bold" 
+                                            <TextBlock Text="✕" Foreground="{DynamicResource DangerText}" FontSize="11" FontWeight="Bold" 
                                                        HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                     </ControlTemplate>
@@ -456,7 +502,7 @@
                 </Grid.RowDefinitions>
 
                 <!-- ROW 0: 1 HAFTALIK ZİRAİ HAVA DURUMU & BAHÇE GÖRSELİ BANNERI -->
-                <Border Grid.Row="0" Background="#0A1628" BorderBrush="#162D4A" BorderThickness="0,0,0,1.5" Padding="18,10">
+                <Border Grid.Row="0" Background="{DynamicResource AppBg}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1.5" Padding="18,10">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -472,35 +518,35 @@
                             </Grid.ColumnDefinitions>
 
                             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Border Background="#16325C" CornerRadius="8" Padding="7,3" Margin="0,0,10,0">
-                                    <TextBlock Text="🌤️ MGM &amp; METEOROLOJİK RADAR" Foreground="#00E676" FontSize="10.5" FontWeight="ExtraBold"/>
+                                <Border Background="{DynamicResource SurfaceHi}" CornerRadius="8" Padding="7,3" Margin="0,0,10,0">
+                                    <TextBlock Text="🌤️ MGM &amp; METEOROLOJİK RADAR" Foreground="{DynamicResource AccentText}" FontSize="10.5" FontWeight="ExtraBold"/>
                                 </Border>
-                                <TextBlock Text="Saha Zirai Hava Durumu &amp; 7 Günlük Tarımsal Takvim" Foreground="#ECEFF4" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                                <TextBlock Text="Saha Zirai Hava Durumu &amp; 7 Günlük Tarımsal Takvim" Foreground="{DynamicResource TextPrimary}" FontSize="12.5" FontWeight="Bold" VerticalAlignment="Center"/>
                             </StackPanel>
 
                             <!-- Location & Model in Center -->
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-                                <TextBlock Text="📍 Seçili Parsel:" Foreground="#7E93AA" FontSize="11" Margin="0,0,4,0"/>
-                                <TextBlock x:Name="SahaWeatherLocationText" Text="Mersin / Erdemli - Limonlu" Foreground="#FFD600" FontSize="11" FontWeight="Bold"/>
-                                <TextBlock Text="• Model: MGM / ECMWF Zirai İndeks" Foreground="#5A718C" FontSize="10.5" Margin="8,0,0,0"/>
+                                <TextBlock Text="📍 Seçili Parsel:" Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="0,0,4,0"/>
+                                <TextBlock x:Name="SahaWeatherLocationText" Text="Mersin / Erdemli - Limonlu" Foreground="{DynamicResource GoldText}" FontSize="11" FontWeight="Bold"/>
+                                <TextBlock Text="• Model: MGM / ECMWF Zirai İndeks" Foreground="{DynamicResource TextMuted}" FontSize="10.5" Margin="8,0,0,0"/>
                             </StackPanel>
 
                             <!-- Switch to Detailed Weather Tab Button & Collapse Toggle -->
                             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button Click="TabWeather_Click" Background="#102544" BorderBrush="#1C3D68" BorderThickness="1"
+                                <Button Click="TabWeather_Click" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1"
                                         Padding="10,4" Cursor="Hand" Margin="0,0,6,0">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" 
                                                     BorderThickness="1" CornerRadius="8" Padding="{TemplateBinding Padding}">
-                                                <TextBlock Text="Detaylı Meteoroloji ➔" Foreground="#38BDF8" FontSize="11" FontWeight="SemiBold"/>
+                                                <TextBlock Text="Detaylı Meteoroloji ➔" Foreground="{DynamicResource BlueText}" FontSize="11" FontWeight="SemiBold"/>
                                             </Border>
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
                                 <Button x:Name="ToggleSahaWeatherBtn" Click="ToggleSahaWeather_Click"
-                                        Content="▲" Foreground="#8899AA" FontSize="10" FontWeight="Bold"
-                                        Width="26" Height="26" Background="#102544" BorderThickness="0" Cursor="Hand" ToolTip="Hava Durumu Kartlarını Gizle/Göster">
+                                        Content="▼" Foreground="{DynamicResource TextSecondary}" FontSize="10" FontWeight="Bold"
+                                        Width="26" Height="26" Background="{DynamicResource SurfaceAlt}" BorderThickness="0" Cursor="Hand" ToolTip="Hava Durumu Kartlarını Gizle/Göster">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" CornerRadius="13">
@@ -513,8 +559,8 @@
                         </Grid>
 
                         <!-- Main Weather Content: [ Left Visual Orchard Card ] + [ Right 7-Day Forecast Cards ] -->
-                        <Grid Grid.Row="1" x:Name="SahaWeatherContentGrid">
-                            <Grid.ColumnDefinitions>
+                            <Grid Grid.Row="1" x:Name="SahaWeatherContentGrid" Visibility="Collapsed">
+                                <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="360"/>
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
@@ -596,7 +642,7 @@
                     </Grid.ColumnDefinitions>
 
                 <!-- ===== LEFT PANEL: AI CONVERSATION ===== -->
-                <Border Grid.Column="0" Background="#091424" BorderBrush="#152B49" BorderThickness="0,0,1,0">
+                <Border Grid.Column="0" Background="{DynamicResource AppBg}" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,1,0">
                     <Grid>
                         <Grid.RowDefinitions>
                             <RowDefinition Height="Auto"/>
@@ -610,7 +656,7 @@
                         </Grid.RowDefinitions>
 
                         <!-- Chat Header -->
-                        <Border Grid.Row="0" Background="#0E1E36" Padding="18,12" BorderBrush="#152B49" BorderThickness="0,0,0,1">
+                        <Border Grid.Row="0" Background="{DynamicResource Surface}" Padding="18,12" BorderBrush="{DynamicResource Border}" BorderThickness="0,0,0,1">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -618,17 +664,18 @@
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
 
-                                <Border Background="#142C4E" CornerRadius="20" Width="38" Height="38" Margin="0,0,12,0">
+                                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="20" Width="38" Height="38" Margin="0,0,12,0">
                                     <TextBlock Text="🌱" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock Text="MersiNova — Akıllı Yapay Zeka Tarım &amp; Meyve Asistanı" FontSize="13.5" FontWeight="Bold" Foreground="#ECEFF4"/>
-                                    <TextBlock Text="Meyve Hastalıkları Teşhisi, Zirai Reçete ve Sesli Danışmanlık" FontSize="11" Foreground="#7E93AA"/>
+                                            <TextBlock Text="MersiNova Asistan" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis"/>
+                                            <TextBlock Text="Teşhis, reçete ve sesli danışmanlık" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis"/>
+                                           
                                 </StackPanel>
 
                                 <!-- Direct Voice Q&A Mode Button -->
                                 <Button Grid.Column="2" Click="TabVoiceChat_Click"
-                                        Background="#16382B" BorderBrush="#00E676" BorderThickness="1"
+                                        Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
                                         Padding="10,5" Cursor="Hand" Margin="0,0,4,0">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
@@ -636,7 +683,7 @@
                                                     BorderThickness="1" CornerRadius="12" Padding="{TemplateBinding Padding}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="🎙️" FontSize="12" Margin="0,0,4,0"/>
-                                                    <TextBlock Text="Karşılıklı Konuş" Foreground="#00E676" FontSize="11" FontWeight="Bold"/>
+                                                    <TextBlock Text="Karşılıklı Konuş" Foreground="{DynamicResource AccentText}" FontSize="11" FontWeight="Bold"/>
                                                 </StackPanel>
                                             </Border>
                                         </ControlTemplate>
@@ -656,13 +703,13 @@
                         <!-- Typing Indicator -->
                         <Border x:Name="TypingIndicator" Grid.Row="1" VerticalAlignment="Bottom" 
                                 HorizontalAlignment="Left" Margin="20,0,0,10"
-                                Background="#0E1E36" CornerRadius="16,16,16,4" Padding="14,9"
+                                Background="{DynamicResource Surface}" CornerRadius="16,16,16,4" Padding="14,9"
                                 Visibility="Collapsed">
                             <Border.Effect>
                                 <DropShadowEffect Color="#000000" Opacity="0.3" ShadowDepth="2" BlurRadius="6"/>
                             </Border.Effect>
                             <StackPanel Orientation="Horizontal">
-                                <TextBlock x:Name="TypingIndicatorText" Text="🔍 Google &amp; Web Veritabanı taranıyor..." Foreground="#00E676" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                <TextBlock x:Name="TypingIndicatorText" Text="🔍 Google &amp; Web Veritabanı taranıyor..." Foreground="{DynamicResource AccentText}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <Ellipse x:Name="Dot1" Style="{StaticResource DotStyle}"/>
                                     <Ellipse x:Name="Dot2" Style="{StaticResource DotStyle}"/>
@@ -672,7 +719,7 @@
                         </Border>
 
                         <!-- FRUIT SELECTOR & EXPANDED HORIZONTAL SCROLLABLE EXAMPLE QUESTIONS BAR -->
-                        <Border Grid.Row="2" Background="#0A182C" Padding="12,8" BorderBrush="#152B49" BorderThickness="0,1,0,0">
+                        <Border Grid.Row="2" Background="{DynamicResource SurfaceSunken}" Padding="12,8" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/> <!-- Fruit Selection Bar (Limon / Portakal) -->
@@ -688,16 +735,16 @@
 
                                     <!-- Sol Taraf: Meyve Seçiniz & Seçim Butonları -->
                                     <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                                        <Border Background="#102544" BorderBrush="#1C3D68" BorderThickness="1.2" CornerRadius="8" Padding="8,4" Margin="0,0,8,0">
+                                        <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2" CornerRadius="8" Padding="8,4" Margin="0,0,8,0">
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <TextBlock Text="🌱" FontSize="11" Margin="0,0,4,0"/>
-                                                <TextBlock Text="Meyve Seçiniz:" Foreground="#8FA3BF" FontSize="11" FontWeight="Bold"/>
+                                                <TextBlock Text="Meyve Seçiniz:" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="Bold"/>
                                             </StackPanel>
                                         </Border>
 
                                         <!-- Limon Seç Butonu -->
                                         <Button x:Name="ChatSelectLimonBtn" Click="ChatSelectFruit_Click" Tag="limon"
-                                                Background="#2E2408" BorderBrush="#FFD600" BorderThickness="1.5"
+                                                Background="{DynamicResource GoldSoft}" BorderBrush="{DynamicResource Gold}" BorderThickness="1.5"
                                                 Padding="11,4" Margin="0,0,6,0" Cursor="Hand" ToolTip="Limon hastalıkları ve reçetelerini listele">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
@@ -709,13 +756,13 @@
                                             </Button.Template>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <TextBlock Text="🍋" FontSize="11.5" Margin="0,0,4,0"/>
-                                                <TextBlock x:Name="ChatLimonBtnText" Text="Limon" Foreground="#FFD600" FontSize="11" FontWeight="Bold"/>
+                                                <TextBlock x:Name="ChatLimonBtnText" Text="Limon" Foreground="{DynamicResource GoldText}" FontSize="11" FontWeight="Bold"/>
                                             </StackPanel>
                                         </Button>
 
                                         <!-- Portakal Seç Butonu -->
                                         <Button x:Name="ChatSelectPortakalBtn" Click="ChatSelectFruit_Click" Tag="portakal"
-                                                Background="#102544" BorderBrush="#1C3D68" BorderThickness="1.2"
+                                                Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2"
                                                 Padding="11,4" Cursor="Hand" ToolTip="Portakal hastalıkları ve reçetelerini listele">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
@@ -727,16 +774,16 @@
                                             </Button.Template>
                                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                                 <TextBlock Text="🍊" FontSize="11.5" Margin="0,0,4,0"/>
-                                                <TextBlock x:Name="ChatPortakalBtnText" Text="Portakal" Foreground="#8899AA" FontSize="11" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="ChatPortakalBtnText" Text="Portakal" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold"/>
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
 
                                     <!-- Sağ Taraf: Aktif Reçete Rozeti (Taşma Korumalı & Sağa Hizalı) -->
                                     <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                            Background="#0D223C" BorderBrush="#1B3F6C" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="6,0,0,0">
+                                            Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" CornerRadius="8" Padding="8,4" Margin="6,0,0,0">
                                         <TextBlock x:Name="ChatActiveFruitSubtitle" Text="🍋 Limon Reçeteleri" 
-                                                   Foreground="#FFD600" FontSize="10.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                   Foreground="{DynamicResource GoldText}" FontSize="10.5" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
                                     </Border>
                                 </Grid>
 
@@ -753,8 +800,8 @@
 
                                     <!-- Left Scroll Button -->
                                     <Button Grid.Column="0" Click="ScrollChipsLeft_Click"
-                                            Width="24" Height="30" Background="#132742" BorderThickness="0"
-                                            Foreground="#00E676" FontWeight="Bold" FontSize="12" Cursor="Hand" Margin="0,0,4,0">
+                                            Width="24" Height="30" Background="{DynamicResource SurfaceAlt}" BorderThickness="0"
+                                            Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="12" Cursor="Hand" Margin="0,0,4,0">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
                                                 <Border Background="{TemplateBinding Background}" CornerRadius="8">
@@ -814,8 +861,8 @@
 
                                     <!-- Right Scroll Button -->
                                     <Button Grid.Column="2" Click="ScrollChipsRight_Click"
-                                            Width="24" Height="30" Background="#132742" BorderThickness="0"
-                                            Foreground="#00E676" FontWeight="Bold" FontSize="12" Cursor="Hand" Margin="4,0,0,0">
+                                            Width="24" Height="30" Background="{DynamicResource SurfaceAlt}" BorderThickness="0"
+                                            Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="12" Cursor="Hand" Margin="4,0,0,0">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
                                                 <Border Background="{TemplateBinding Background}" CornerRadius="8">
@@ -829,7 +876,7 @@
                         </Border>
 
                         <!-- Chat Input Box + Mic Button -->
-                        <Border Grid.Row="3" Background="#0C1B33" BorderBrush="#152B49" BorderThickness="0,1,0,0" Padding="16,12">
+                        <Border Grid.Row="3" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="16,12">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -843,12 +890,12 @@
                                         ToolTip="Sesli Soru Sor / Karşılıklı Konuş">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="micBd" Background="#16325C" CornerRadius="20">
+                                            <Border x:Name="micBd" Background="{DynamicResource SurfaceHi}" CornerRadius="20">
                                                 <TextBlock Text="🎙️" FontSize="18" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="micBd" Property="Background" Value="#00E676"/>
+                                                    <Setter TargetName="micBd" Property="Background" Value="{DynamicResource Accent}"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -856,7 +903,7 @@
                                 </Button>
 
                                 <!-- Text Input -->
-                                <Border Grid.Column="1" Background="#07101C" BorderBrush="#183359" 
+                                <Border Grid.Column="1" Background="{DynamicResource InputBg}" BorderBrush="{DynamicResource Border}" 
                                         BorderThickness="1.5" CornerRadius="20" Padding="14,8,14,8" Margin="0,0,10,0">
                                     <TextBox x:Name="UserInputBox"
                                              Style="{StaticResource ModernTextBoxStyle}"
@@ -885,11 +932,11 @@
                                             <Border x:Name="border" CornerRadius="20" Width="40" Height="40">
                                                 <Border.Background>
                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                                        <GradientStop Color="#00E676" Offset="0"/>
-                                                        <GradientStop Color="#00897B" Offset="1"/>
+                                                        <GradientStop Color="{DynamicResource GradA}" Offset="0"/>
+                                                        <GradientStop Color="{DynamicResource GradC}" Offset="1"/>
                                                     </LinearGradientBrush>
                                                 </Border.Background>
-                                                <TextBlock Text="➤" Foreground="White" FontSize="16" 
+                                                <TextBlock Text="➤" Foreground="{DynamicResource OnAccent}" FontSize="16" 
                                                            HorizontalAlignment="Center" VerticalAlignment="Center"
                                                            Margin="2,0,0,0"/>
                                             </Border>
@@ -907,7 +954,7 @@
                 </Border>
 
                 <!-- ===== RIGHT PANEL: PHOTO CAPTURE & YOLO ANALYSIS ===== -->
-                <Border Grid.Column="1" Background="#081220">
+                <Border Grid.Column="1" Background="{DynamicResource AppBg}">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                         <StackPanel Margin="28,20,28,30">
 
@@ -919,28 +966,28 @@
                                 </Grid.ColumnDefinitions>
 
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="📸 Narenciye Görseli İnceleme &amp; YOLO v8 Analizi" FontSize="18" FontWeight="Bold" Foreground="#ECEFF4"/>
-                                    <TextBlock Text="Limon veya portakal fotoğrafını anlık çekin veya yükleyin (Hastalık &amp; Olgunluk)" FontSize="12" Foreground="#7E93AA" Margin="0,2,0,0"/>
+                                    <TextBlock Text="📸 Narenciye Görseli İnceleme &amp; YOLO v8 Analizi" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                                    <TextBlock Text="Limon veya portakal fotoğrafını anlık çekin veya yükleyin (Hastalık &amp; Olgunluk)" FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
                                 </StackPanel>
 
                                 <!-- Quick Preset Samples (Limon & Portakal) -->
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="Hızlı Örnekler:" Foreground="#5A718C" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                                    <TextBlock Text="Hızlı Örnekler:" Foreground="{DynamicResource TextMuted}" FontSize="11" VerticalAlignment="Center" Margin="0,0,8,0"/>
                                     <Button Click="SampleCrop_Click" Tag="limon"
-                                            Background="#132742" Foreground="#FFD600" FontSize="11.5" FontWeight="SemiBold" Padding="12,6" Margin="0,0,8,0" Cursor="Hand">
+                                            Background="{DynamicResource SurfaceAlt}" Foreground="{DynamicResource GoldText}" FontSize="11.5" FontWeight="SemiBold" Padding="12,6" Margin="0,0,8,0" Cursor="Hand">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
-                                                <Border Background="{TemplateBinding Background}" BorderBrush="#3D3B10" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                                <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource GoldSoft}" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
                                                     <TextBlock Text="🍋 Limon Bahçesi" Foreground="{TemplateBinding Foreground}"/>
                                                 </Border>
                                             </ControlTemplate>
                                         </Button.Template>
                                     </Button>
                                     <Button Click="SampleCrop_Click" Tag="portakal"
-                                            Background="#132742" Foreground="#FF9100" FontSize="11.5" FontWeight="SemiBold" Padding="12,6" Cursor="Hand">
+                                            Background="{DynamicResource SurfaceAlt}" Foreground="{DynamicResource Orange}" FontSize="11.5" FontWeight="SemiBold" Padding="12,6" Cursor="Hand">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
-                                                <Border Background="{TemplateBinding Background}" BorderBrush="#3D2910" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                                                <Border Background="{TemplateBinding Background}" BorderBrush="{DynamicResource OrangeSoft}" BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
                                                     <TextBlock Text="🍊 Portakal Bahçesi" Foreground="{TemplateBinding Foreground}"/>
                                                 </Border>
                                             </ControlTemplate>
@@ -967,13 +1014,13 @@
                                             <Border x:Name="tbd" CornerRadius="12">
                                                 <Border.Background>
                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                        <GradientStop Color="#00E676" Offset="0"/>
-                                                        <GradientStop Color="#00B0FF" Offset="1"/>
+                                                        <GradientStop Color="{DynamicResource GradA}" Offset="0"/>
+                                                        <GradientStop Color="{DynamicResource GradB}" Offset="1"/>
                                                     </LinearGradientBrush>
                                                 </Border.Background>
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                     <TextBlock Text="📸" FontSize="16" Margin="0,0,8,0"/>
-                                                    <TextBlock Text="Anlık Fotoğraf Çek (Kamera)" FontSize="13" FontWeight="Bold" Foreground="#04121E"/>
+                                                    <TextBlock Text="Anlık Fotoğraf Çek (Kamera)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource OnAccent}"/>
                                                 </StackPanel>
                                             </Border>
                                             <ControlTemplate.Triggers>
@@ -990,16 +1037,16 @@
                                         Click="UploadButton_Click" Height="48" Cursor="Hand">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="ubd" Background="#102544" BorderBrush="#1E3E6B" BorderThickness="1.5" CornerRadius="12">
+                                            <Border x:Name="ubd" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.5" CornerRadius="12">
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                     <TextBlock Text="📁" FontSize="16" Margin="0,0,8,0"/>
-                                                    <TextBlock Text="Fotoğraf Yükle (Dosya Seç)" FontSize="13" FontWeight="Bold" Foreground="#ECEFF4"/>
+                                                    <TextBlock Text="Fotoğraf Yükle (Dosya Seç)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                                 </StackPanel>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsMouseOver" Value="True">
-                                                    <Setter TargetName="ubd" Property="BorderBrush" Value="#00E676"/>
-                                                    <Setter TargetName="ubd" Property="Background" Value="#17345E"/>
+                                                    <Setter TargetName="ubd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                                                    <Setter TargetName="ubd" Property="Background" Value="{DynamicResource SurfaceHi}"/>
                                                 </Trigger>
                                             </ControlTemplate.Triggers>
                                         </ControlTemplate>
@@ -1012,12 +1059,12 @@
                                         IsEnabled="False" Cursor="Hand">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
-                                            <Border x:Name="abd" Background="#00E676" CornerRadius="12">
+                                            <Border x:Name="abd" Background="{DynamicResource Accent}" CornerRadius="12">
                                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <ControlTemplate.Triggers>
                                                 <Trigger Property="IsEnabled" Value="False">
-                                                    <Setter TargetName="abd" Property="Background" Value="#172F4D"/>
+                                                    <Setter TargetName="abd" Property="Background" Value="{DynamicResource SurfaceHi}"/>
                                                     <Setter TargetName="abd" Property="Opacity" Value="0.6"/>
                                                 </Trigger>
                                                 <Trigger Property="IsMouseOver" Value="True">
@@ -1028,13 +1075,13 @@
                                     </Button.Template>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock Text="⚡" FontSize="16" Margin="0,0,6,0"/>
-                                        <TextBlock x:Name="AnalyzeBtnText" Text="Analiz Et" FontSize="13" FontWeight="Bold" Foreground="#04121E"/>
+                                        <TextBlock x:Name="AnalyzeBtnText" Text="Analiz Et" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource OnAccent}"/>
                                     </StackPanel>
                                 </Button>
                             </Grid>
 
                             <!-- Viewport: Image Preview + YOLO Bounding Box Overlay -->
-                            <Border x:Name="DropZone" Background="#0A182C" BorderBrush="#183359"
+                            <Border x:Name="DropZone" Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource Border}"
                                     BorderThickness="2" CornerRadius="16" Height="320"
                                     Cursor="Hand" MouseLeftButtonDown="DropZone_Click"
                                     AllowDrop="True" Drop="DropZone_Drop" DragOver="DropZone_DragOver"
@@ -1042,15 +1089,15 @@
                                 <Grid>
                                     <!-- Placeholder -->
                                     <StackPanel x:Name="DropPlaceholder" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                        <Border Background="#102544" Width="72" Height="72" CornerRadius="36" Margin="0,0,0,14" HorizontalAlignment="Center">
+                                        <Border Background="{DynamicResource SurfaceAlt}" Width="72" Height="72" CornerRadius="36" Margin="0,0,0,14" HorizontalAlignment="Center">
                                             <TextBlock Text="🌾" FontSize="36" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                         </Border>
                                         <TextBlock Text="Fotoğraf Çekmek veya Yüklemek İçin Tıklayın" FontSize="15" FontWeight="SemiBold"
-                                                   Foreground="#ECEFF4" HorizontalAlignment="Center"/>
+                                                   Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
                                         <TextBlock Text="veya meyve/sebze fotoğrafını buraya sürükleyip bırakın" FontSize="12"
-                                                   Foreground="#6B829E" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                                   Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Center" Margin="0,4,0,0"/>
                                         <TextBlock Text="YOLOv8 nesne tespiti otomatik olarak devreye girecektir" FontSize="11"
-                                                   Foreground="#00E676" HorizontalAlignment="Center" Margin="0,8,0,0"/>
+                                                   Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" Margin="0,8,0,0"/>
                                     </StackPanel>
 
                                     <!-- Image Preview -->
@@ -1091,8 +1138,8 @@
                             </Border>
 
                             <!-- ==================== DETAILED ANALYSIS DASHBOARD ==================== -->
-                            <Border x:Name="ResultCard" Background="#0C1B33" CornerRadius="18"
-                                    BorderBrush="#183359" BorderThickness="1.5"
+                            <Border x:Name="ResultCard" Background="{DynamicResource Surface}" CornerRadius="18"
+                                    BorderBrush="{DynamicResource Border}" BorderThickness="1.5"
                                     Margin="0,20,0,0" Padding="20"
                                     Visibility="Collapsed">
                                 <StackPanel>
@@ -1104,15 +1151,15 @@
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
                                             <TextBlock x:Name="PlantTitleText" Text="🌿 Domates (Solanum lycopersicum)" 
-                                                       FontSize="18" FontWeight="Bold" Foreground="#ECEFF4"/>
+                                                       FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                             <TextBlock Text="YOLOv8 Derin Öğrenme Taraması ve Zirai Karar Destek Raporu" 
-                                                       FontSize="11" Foreground="#7E93AA" Margin="0,2,0,0"/>
+                                                       FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
                                         </StackPanel>
 
                                         <!-- Fast Jump Buttons -->
                                         <StackPanel Grid.Column="1" Orientation="Horizontal">
                                             <Button Click="JumpToYieldCalc_Click"
-                                                    Background="#132F52" BorderBrush="#00E676" BorderThickness="1"
+                                                    Background="{DynamicResource SurfaceHi}" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
                                                     Padding="12,6" Margin="0,0,8,0" Cursor="Hand">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
@@ -1120,7 +1167,7 @@
                                                                 BorderThickness="1" CornerRadius="12" Padding="{TemplateBinding Padding}">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="🌾" FontSize="13" Margin="0,0,6,0"/>
-                                                                <TextBlock Text="Rekolte Hesapla" Foreground="#00E676" FontSize="11" FontWeight="SemiBold"/>
+                                                                <TextBlock Text="Rekolte Hesapla" Foreground="{DynamicResource AccentText}" FontSize="11" FontWeight="SemiBold"/>
                                                             </StackPanel>
                                                         </Border>
                                                     </ControlTemplate>
@@ -1129,7 +1176,7 @@
 
                                             <!-- Re-listen Button -->
                                             <Button Click="ReplaySpeech_Click"
-                                                    Background="#102544" BorderBrush="#1E3E6B" BorderThickness="1"
+                                                    Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1"
                                                     Padding="12,6" Cursor="Hand">
                                                 <Button.Template>
                                                     <ControlTemplate TargetType="Button">
@@ -1137,7 +1184,7 @@
                                                                 BorderThickness="1" CornerRadius="12" Padding="{TemplateBinding Padding}">
                                                             <StackPanel Orientation="Horizontal">
                                                                 <TextBlock Text="🔊" FontSize="13" Margin="0,0,6,0"/>
-                                                                <TextBlock Text="Tavsiyeyi Seslendir" Foreground="#00E676" FontSize="11" FontWeight="SemiBold"/>
+                                                                <TextBlock Text="Tavsiyeyi Seslendir" Foreground="{DynamicResource AccentText}" FontSize="11" FontWeight="SemiBold"/>
                                                             </StackPanel>
                                                         </Border>
                                                     </ControlTemplate>
@@ -1147,7 +1194,7 @@
                                     </Grid>
 
                                     <!-- KPI 1: OLGUNLUK DURUMU -->
-                                    <Border Background="#102544" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="#1A3B66" BorderThickness="1">
+                                    <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="16" Margin="0,0,0,12" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
                                         <Grid>
                                             <Grid.RowDefinitions>
                                                 <RowDefinition Height="Auto"/>
@@ -1159,20 +1206,20 @@
                                             </Grid.ColumnDefinitions>
 
                                             <StackPanel Grid.Row="0" Grid.Column="0">
-                                                <TextBlock Text="🍃 OLGUNLUK DURUMU" Foreground="#7E93AA" FontSize="11" FontWeight="SemiBold"/>
+                                                <TextBlock Text="🍃 OLGUNLUK DURUMU" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold"/>
                                                 <TextBlock x:Name="RipenessText" Text="Hasada Hazır — Yüksek Kalite" 
-                                                           Foreground="#00E676" FontSize="16" FontWeight="Bold" Margin="0,4,0,0"/>
+                                                           Foreground="{DynamicResource AccentText}" FontSize="16" FontWeight="Bold" Margin="0,4,0,0"/>
                                             </StackPanel>
 
                                             <Border Grid.Row="0" Grid.Column="1" x:Name="RipenessBadge" 
-                                                    Background="#16382B" CornerRadius="10" Padding="12,6" VerticalAlignment="Center">
-                                                <TextBlock x:Name="RipenessScore" Text="%85" Foreground="#00E676" FontSize="16" FontWeight="ExtraBold"/>
+                                                    Background="{DynamicResource AccentSoft}" CornerRadius="10" Padding="12,6" VerticalAlignment="Center">
+                                                <TextBlock x:Name="RipenessScore" Text="%85" Foreground="{DynamicResource AccentText}" FontSize="16" FontWeight="ExtraBold"/>
                                             </Border>
 
                                             <!-- Ripeness Progress Bar -->
                                             <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,10,0,0">
-                                                <Border Height="8" Background="#0A182C" CornerRadius="4"/>
-                                                <Border x:Name="RipenessProgressBar" Height="8" Background="#00E676" CornerRadius="4" HorizontalAlignment="Left" Width="200"/>
+                                                <Border Height="8" Background="{DynamicResource SurfaceSunken}" CornerRadius="4"/>
+                                                <Border x:Name="RipenessProgressBar" Height="8" Background="{DynamicResource Accent}" CornerRadius="4" HorizontalAlignment="Left" Width="200"/>
                                             </Grid>
                                         </Grid>
                                     </Border>
@@ -1186,77 +1233,77 @@
                                         </Grid.ColumnDefinitions>
 
                                         <!-- Sulama -->
-                                        <Border Grid.Column="0" Background="#102544" CornerRadius="14" Padding="16" BorderBrush="#1A3B66" BorderThickness="1">
+                                        <Border Grid.Column="0" Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="16" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                                    <Border Background="#13335A" CornerRadius="8" Width="30" Height="30" Margin="0,0,10,0">
+                                                    <Border Background="{DynamicResource BlueSoft}" CornerRadius="8" Width="30" Height="30" Margin="0,0,10,0">
                                                         <TextBlock Text="💧" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Border>
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="SULAMA TAKVİMİ" Foreground="#7E93AA" FontSize="10" FontWeight="Bold"/>
-                                                        <TextBlock x:Name="WaterDaysKpi" Text="2 Gün Sonra" Foreground="#3498DB" FontSize="16" FontWeight="Bold"/>
+                                                        <TextBlock Text="SULAMA TAKVİMİ" Foreground="{DynamicResource TextSecondary}" FontSize="10" FontWeight="Bold"/>
+                                                        <TextBlock x:Name="WaterDaysKpi" Text="2 Gün Sonra" Foreground="{DynamicResource BlueText}" FontSize="16" FontWeight="Bold"/>
                                                     </StackPanel>
                                                 </StackPanel>
                                                 <TextBlock x:Name="WaterText" 
                                                            Text="2 gün sonra sabah erken saatte damla sulama ile 40 dk su veriniz." 
-                                                           Foreground="#B2C7DF" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
+                                                           Foreground="{DynamicResource TextSoft}" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
                                             </StackPanel>
                                         </Border>
 
                                         <!-- İlaç / Gübre -->
-                                        <Border Grid.Column="2" Background="#102544" CornerRadius="14" Padding="16" BorderBrush="#1A3B66" BorderThickness="1">
+                                        <Border Grid.Column="2" Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="16" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
                                             <StackPanel>
                                                 <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                                                    <Border Background="#3B2E15" CornerRadius="8" Width="30" Height="30" Margin="0,0,10,0">
+                                                    <Border Background="{DynamicResource OrangeSoft}" CornerRadius="8" Width="30" Height="30" Margin="0,0,10,0">
                                                         <TextBlock Text="🧪" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                                     </Border>
                                                     <StackPanel VerticalAlignment="Center">
-                                                        <TextBlock Text="İLAÇ &amp; GÜBRELEME" Foreground="#7E93AA" FontSize="10" FontWeight="Bold"/>
-                                                        <TextBlock x:Name="PesticideDaysKpi" Text="4 Gün Sonra" Foreground="#F39C12" FontSize="16" FontWeight="Bold"/>
+                                                        <TextBlock Text="İLAÇ &amp; GÜBRELEME" Foreground="{DynamicResource TextSecondary}" FontSize="10" FontWeight="Bold"/>
+                                                        <TextBlock x:Name="PesticideDaysKpi" Text="4 Gün Sonra" Foreground="{DynamicResource Orange}" FontSize="16" FontWeight="Bold"/>
                                                     </StackPanel>
                                                 </StackPanel>
                                                 <TextBlock x:Name="PesticideText" 
                                                            Text="4 gün sonra potasyumlu yaprak gübresi uygulayınız. 6 gün sonra mildiyö koruyucu ilaçlama uygundur." 
-                                                           Foreground="#B2C7DF" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
+                                                           Foreground="{DynamicResource TextSoft}" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
                                             </StackPanel>
                                         </Border>
                                     </Grid>
 
                                     <!-- KPI 4: HASAT ÖNGÖRÜSÜ -->
-                                    <Border Background="#102544" CornerRadius="14" Padding="16" BorderBrush="#1A3B66" BorderThickness="1" Margin="0,0,0,12">
+                                    <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="16" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" Margin="0,0,0,12">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Background="#3A1C24" CornerRadius="10" Width="38" Height="38" Margin="0,0,14,0">
+                                            <Border Background="{DynamicResource OrangeSoft}" CornerRadius="10" Width="38" Height="38" Margin="0,0,14,0">
                                                 <TextBlock Text="🌾" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                                <TextBlock Text="HASAT ZAMANI ÖNGÖRÜSÜ" Foreground="#7E93AA" FontSize="10" FontWeight="Bold"/>
+                                                <TextBlock Text="HASAT ZAMANI ÖNGÖRÜSÜ" Foreground="{DynamicResource TextSecondary}" FontSize="10" FontWeight="Bold"/>
                                                 <TextBlock x:Name="HarvestText" Text="Yaklaşık 3 gün sonra hasat için en uygun lezzet ve sertliğe ulaşacaktır." 
-                                                           Foreground="#E67E22" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,0"/>
+                                                           Foreground="{DynamicResource Orange}" FontSize="13" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,3,0,0"/>
                                             </StackPanel>
                                         </Grid>
                                     </Border>
 
                                     <!-- KPI 5: NARENCİYE HASTALIK TEŞHİSİ & TEDAVİ REÇETESİ -->
-                                    <Border Background="#102544" CornerRadius="14" Padding="16" BorderBrush="#2D4D3A" BorderThickness="1.2">
+                                    <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="16" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2">
                                         <Grid>
                                             <Grid.ColumnDefinitions>
                                                 <ColumnDefinition Width="Auto"/>
                                                 <ColumnDefinition Width="*"/>
                                             </Grid.ColumnDefinitions>
-                                            <Border Background="#1A382A" CornerRadius="10" Width="38" Height="38" Margin="0,0,14,0" VerticalAlignment="Top">
+                                            <Border Background="{DynamicResource AccentSoft}" CornerRadius="10" Width="38" Height="38" Margin="0,0,14,0" VerticalAlignment="Top">
                                                 <TextBlock Text="🔬" FontSize="20" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                             </Border>
                                             <StackPanel Grid.Column="1">
-                                                <TextBlock Text="NARENCİYE HASTALIK TEŞHİSİ &amp; TEDAVİ REÇETESİ" Foreground="#00E676" FontSize="10" FontWeight="Bold"/>
+                                                <TextBlock Text="NARENCİYE HASTALIK TEŞHİSİ &amp; TEDAVİ REÇETESİ" Foreground="{DynamicResource AccentText}" FontSize="10" FontWeight="Bold"/>
                                                 <TextBlock x:Name="DiseaseTitleText" Text="Hastalık Tespit Edilmedi (Sağlıklı)" 
-                                                           Foreground="#ECEFF4" FontSize="14" FontWeight="Bold" Margin="0,3,0,4"/>
+                                                           Foreground="{DynamicResource TextPrimary}" FontSize="14" FontWeight="Bold" Margin="0,3,0,4"/>
                                                 <TextBlock x:Name="DiseasePrescriptionText" 
                                                            Text="Rutin koruyucu kışlık/yazlık yağ ve bakır uygulamasına devam ediniz." 
-                                                           Foreground="#B2C7DF" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
+                                                           Foreground="{DynamicResource TextSoft}" FontSize="12" TextWrapping="Wrap" LineHeight="18"/>
                                             </StackPanel>
                                         </Grid>
                                     </Border>
@@ -1265,27 +1312,27 @@
                             </Border>
 
                             <!-- RECENT ANALYSES LIST -->
-                            <Border Background="#0C1B33" CornerRadius="16" BorderBrush="#183359" BorderThickness="1.5" Margin="0,20,0,0" Padding="18">
+                                    <Border Background="{DynamicResource Surface}" CornerRadius="16" BorderBrush="{DynamicResource Border}" BorderThickness="1.5" Margin="0,20,0,0" Padding="18" Visibility="Collapsed">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,12">
-                                        <TextBlock Text="📋 Son Saha Analiz Kayıtları (SQL)" FontSize="13" FontWeight="Bold" Foreground="#ECEFF4"/>
+                                        <TextBlock Text="📋 Son Saha Analiz Kayıtları (SQL)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                         <Button HorizontalAlignment="Right" Content="Tümünü SQL'de Gör →" 
-                                                Background="Transparent" BorderThickness="0" Foreground="#00E676" FontSize="11" FontWeight="SemiBold"
+                                                Background="Transparent" BorderThickness="0" Foreground="{DynamicResource AccentText}" FontSize="11" FontWeight="SemiBold"
                                                 Cursor="Hand" Click="TabSql_Click"/>
                                     </Grid>
                                     <ItemsControl x:Name="RecentList">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate>
-                                                <Border Background="#102544" CornerRadius="8" Padding="12,10" Margin="0,0,0,6">
+                                                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="8" Padding="12,10" Margin="0,0,0,6">
                                                     <Grid>
                                                         <Grid.ColumnDefinitions>
                                                             <ColumnDefinition Width="*"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                             <ColumnDefinition Width="Auto"/>
                                                         </Grid.ColumnDefinitions>
-                                                        <TextBlock Text="{Binding Label}" Foreground="#ECEFF4" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                                        <Border Grid.Column="1" Background="#16382B" CornerRadius="6" Padding="6,2" Margin="10,0">
-                                                            <TextBlock Text="{Binding Date}" Foreground="#00E676" FontSize="10" FontWeight="SemiBold"/>
+                                                        <TextBlock Text="{Binding Label}" Foreground="{DynamicResource TextPrimary}" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                                        <Border Grid.Column="1" Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="6,2" Margin="10,0">
+                                                            <TextBlock Text="{Binding Date}" Foreground="{DynamicResource AccentText}" FontSize="10" FontWeight="SemiBold"/>
                                                         </Border>
                                                     </Grid>
                                                 </Border>
@@ -1293,7 +1340,7 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                     <TextBlock x:Name="NoHistoryText" Text="Henüz analiz yapılmadı. Fotoğraf çekin veya yükleyin." 
-                                               Foreground="#5A718C" FontSize="11" HorizontalAlignment="Center" Margin="0,6,0,0"/>
+                                               Foreground="{DynamicResource TextMuted}" FontSize="11" HorizontalAlignment="Center" Margin="0,6,0,0"/>
                                 </StackPanel>
                             </Border>
 
@@ -1304,7 +1351,7 @@
         </Grid>
 
         <!-- ==================== VIEW 2: DEDICATED LIVE VOICE & Q&A AREA ==================== -->
-            <Grid x:Name="VoiceChatView" Visibility="Collapsed" Background="#081220">
+            <Grid x:Name="VoiceChatView" Visibility="Collapsed" Background="{DynamicResource AppBg}">
                 <Grid Margin="36,24">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -1322,14 +1369,14 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="🎙️ MersiNova ile Karşılıklı Canlı Konuşma Alanı" FontSize="20" FontWeight="Bold" Foreground="#ECEFF4"/>
+                            <TextBlock Text="🎙️ MersiNova ile Karşılıklı Canlı Konuşma Alanı" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                             <TextBlock Text="Yapay zeka asistanınız MersiNova ile dilediğiniz gibi soru-cevap yapabilir, akıcı ve doğal ses tonuyla sohbet edebilirsiniz." 
-                                       FontSize="12" Foreground="#7E93AA" Margin="0,4,0,0"/>
+                                       FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
                         </StackPanel>
 
                         <Button Grid.Column="1" Click="BackToAnaliz_Click"
-                                Background="#102544" BorderBrush="#1E3E6B" BorderThickness="1.5"
-                                Foreground="#ECEFF4" FontWeight="Bold" FontSize="12" Padding="16,8" Cursor="Hand">
+                                Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.5"
+                                Foreground="{DynamicResource TextPrimary}" FontWeight="Bold" FontSize="12" Padding="16,8" Cursor="Hand">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" 
@@ -1352,15 +1399,15 @@
                         </Grid.ColumnDefinitions>
 
                         <!-- LEFT: Pulsating AI Orb & Voice Starter Buttons -->
-                        <Border Grid.Column="0" Background="#0C1B33" CornerRadius="18" BorderBrush="#183359" BorderThickness="1.5" Padding="20">
+                        <Border Grid.Column="0" Background="{DynamicResource Surface}" CornerRadius="18" BorderBrush="{DynamicResource Border}" BorderThickness="1.5" Padding="20">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                                 <!-- Glowing Voice Orb -->
                                 <Border x:Name="VoiceOrbBorder" Width="130" Height="130" CornerRadius="65" Margin="0,0,0,16" HorizontalAlignment="Center">
                                     <Border.Background>
                                         <RadialGradientBrush>
-                                            <GradientStop Color="#00E676" Offset="0"/>
-                                            <GradientStop Color="#00897B" Offset="0.7"/>
-                                            <GradientStop Color="#0C1B33" Offset="1"/>
+                                            <GradientStop Color="{DynamicResource GradA}" Offset="0"/>
+                                            <GradientStop Color="{DynamicResource GradC}" Offset="0.7"/>
+                                            <GradientStop Color="{DynamicResource SurfaceColor}" Offset="1"/>
                                         </RadialGradientBrush>
                                     </Border.Background>
                                     <Border.Effect>
@@ -1370,16 +1417,16 @@
                                 </Border>
 
                                 <TextBlock x:Name="LiveVoiceStatusText" Text="MersiNova Dinlemeye Hazır" 
-                                           FontSize="14" FontWeight="Bold" Foreground="#00E676" HorizontalAlignment="Center"/>
-                                <TextBlock x:Name="LiveVoiceSubText" Text="MersiNova Akıcı Türkçe Yapay Zeka Sohbeti (ElevenLabs Doğal Tonlama)" FontSize="11" Foreground="#7E93AA" HorizontalAlignment="Center" Margin="0,2,0,12"/>
+                                           FontSize="14" FontWeight="Bold" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="LiveVoiceSubText" Text="MersiNova Akıcı Türkçe Yapay Zeka Sohbeti (ElevenLabs Doğal Tonlama)" FontSize="11" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,2,0,12"/>
 
                                 <!-- Animated Sound Waves -->
                                 <StackPanel x:Name="SoundWaveBars" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,12" Visibility="Collapsed">
-                                    <Rectangle x:Name="Wave1" Width="4" Height="16" Fill="#00E676" RadiusX="2" RadiusY="2" Margin="3,0"/>
-                                    <Rectangle x:Name="Wave2" Width="4" Height="28" Fill="#00E676" RadiusX="2" RadiusY="2" Margin="3,0"/>
-                                    <Rectangle x:Name="Wave3" Width="4" Height="38" Fill="#00E676" RadiusX="2" RadiusY="2" Margin="3,0"/>
-                                    <Rectangle x:Name="Wave4" Width="4" Height="24" Fill="#00E676" RadiusX="2" RadiusY="2" Margin="3,0"/>
-                                    <Rectangle x:Name="Wave5" Width="4" Height="14" Fill="#00E676" RadiusX="2" RadiusY="2" Margin="3,0"/>
+                                    <Rectangle x:Name="Wave1" Width="4" Height="16" Fill="{DynamicResource Accent}" RadiusX="2" RadiusY="2" Margin="3,0"/>
+                                    <Rectangle x:Name="Wave2" Width="4" Height="28" Fill="{DynamicResource Accent}" RadiusX="2" RadiusY="2" Margin="3,0"/>
+                                    <Rectangle x:Name="Wave3" Width="4" Height="38" Fill="{DynamicResource Accent}" RadiusX="2" RadiusY="2" Margin="3,0"/>
+                                    <Rectangle x:Name="Wave4" Width="4" Height="24" Fill="{DynamicResource Accent}" RadiusX="2" RadiusY="2" Margin="3,0"/>
+                                    <Rectangle x:Name="Wave5" Width="4" Height="14" Fill="{DynamicResource Accent}" RadiusX="2" RadiusY="2" Margin="3,0"/>
                                 </StackPanel>
 
                                 <!-- Interactive Two-Way Listening Button: "Beni Dinle" -->
@@ -1389,8 +1436,8 @@
                                             <Border x:Name="lbd" CornerRadius="14">
                                                 <Border.Background>
                                                     <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                                                        <GradientStop Color="#00E676" Offset="0"/>
-                                                        <GradientStop Color="#00B0FF" Offset="1"/>
+                                                        <GradientStop Color="{DynamicResource GradA}" Offset="0"/>
+                                                        <GradientStop Color="{DynamicResource GradB}" Offset="1"/>
                                                     </LinearGradientBrush>
                                                 </Border.Background>
                                                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
@@ -1399,27 +1446,27 @@
                                     </Button.Template>
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                         <TextBlock x:Name="ListenBtnIcon" Text="🎙️" FontSize="18" Margin="0,0,8,0"/>
-                                        <TextBlock x:Name="ListenBtnText" Text="BENİ DİNLE (Konuşmaya Başla)" FontWeight="Bold" Foreground="#04121E" FontSize="13"/>
+                                        <TextBlock x:Name="ListenBtnText" Text="BENİ DİNLE (Konuşmaya Başla)" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" FontSize="13"/>
                                     </StackPanel>
                                 </Button>
 
                                 <!-- Finish Speaking / Quick Answer Button -->
                                 <Button x:Name="FinishSpeakingBtn" Click="FinishSpeaking_Click"
-                                        Width="280" Height="36" Background="#142C4E" BorderBrush="#00E676" BorderThickness="1"
+                                        Width="280" Height="36" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
                                         Cursor="Hand" Margin="0,0,0,14" Visibility="Collapsed">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
                                             <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10">
                                                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                     <TextBlock Text="✅ " FontSize="12"/>
-                                                    <TextBlock Text="Sözüm Bitti, Nova Yanıtlasın" Foreground="#00E676" FontSize="11.5" FontWeight="Bold"/>
+                                                    <TextBlock Text="Sözüm Bitti, Nova Yanıtlasın" Foreground="{DynamicResource AccentText}" FontSize="11.5" FontWeight="Bold"/>
                                                 </StackPanel>
                                             </Border>
                                         </ControlTemplate>
                                     </Button.Template>
                                 </Button>
 
-                                <TextBlock Text="Hızlı Konuşma Başlatıcıları (Narenciye):" Foreground="#8FA3BF" FontSize="11" FontWeight="Bold" Margin="0,0,0,8" HorizontalAlignment="Left"/>
+                                <TextBlock Text="Hızlı Konuşma Başlatıcıları (Narenciye):" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="Bold" Margin="0,0,0,8" HorizontalAlignment="Left"/>
                                 <Button Click="QuickVoice_Click" Content="🍋 Limonda uçkurutan hastalığı tedavisi nedir?" Style="{StaticResource QuickChipStyle}" Margin="0,0,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
                                 <Button Click="QuickVoice_Click" Content="🍊 Akdeniz meyve sineği için hangi ilacı önerirsin?" Style="{StaticResource QuickChipStyle}" Margin="0,0,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
                                 <Button Click="QuickVoice_Click" Content="🐛 Turunçgil unlu biti ve karaballık nasıl geçer?" Style="{StaticResource QuickChipStyle}" Margin="0,0,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"/>
@@ -1432,7 +1479,7 @@
                         </Border>
 
                         <!-- RIGHT: Dialogue Transcript Stream -->
-                        <Border Grid.Column="2" Background="#0C1B33" CornerRadius="18" BorderBrush="#183359" BorderThickness="1.5" Padding="20">
+                        <Border Grid.Column="2" Background="{DynamicResource Surface}" CornerRadius="18" BorderBrush="{DynamicResource Border}" BorderThickness="1.5" Padding="20">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -1440,9 +1487,9 @@
                                 </Grid.RowDefinitions>
 
                                 <Grid Grid.Row="0" Margin="0,0,0,12">
-                                    <TextBlock Text="💬 Karşılıklı Soru-Cevap Akışı" FontSize="14" FontWeight="Bold" Foreground="#ECEFF4"/>
+                                    <TextBlock Text="💬 Karşılıklı Soru-Cevap Akışı" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                     <Button HorizontalAlignment="Right" Click="ClearVoiceDialogue_Click"
-                                            Background="Transparent" BorderThickness="0" Foreground="#7E93AA" FontSize="11" Cursor="Hand" Content="Akışı Temizle"/>
+                                            Background="Transparent" BorderThickness="0" Foreground="{DynamicResource TextSecondary}" FontSize="11" Cursor="Hand" Content="Akışı Temizle"/>
                                 </Grid>
 
                                 <ScrollViewer Grid.Row="1" x:Name="VoiceDialogueScrollViewer" VerticalScrollBarVisibility="Auto">
@@ -1453,7 +1500,7 @@
                     </Grid>
 
                     <!-- Bottom Input for Voice Chat -->
-                    <Border Grid.Row="2" Background="#0C1B33" CornerRadius="16" BorderBrush="#183359" BorderThickness="1.5" Padding="14,10">
+                    <Border Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="16" BorderBrush="{DynamicResource Border}" BorderThickness="1.5" Padding="14,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -1462,23 +1509,23 @@
 
                             <TextBox x:Name="LiveVoiceInputBox"
                                      Style="{StaticResource ModernTextBoxStyle}"
-                                     Background="#07101C"
+                                     Background="{DynamicResource InputBg}"
                                      BorderThickness="1"
-                                     BorderBrush="#183359"
+                                     BorderBrush="{DynamicResource Border}"
                                      Padding="12,8"
                                      FontSize="13"
-                                     Foreground="#ECEFF4"
+                                     Foreground="{DynamicResource TextPrimary}"
                                      VerticalAlignment="Center"
                                      KeyDown="LiveVoiceInputBox_KeyDown"
                                      Tag="Sormak istediğinizi yazın veya Enter'a basın..."/>
 
                             <Button Grid.Column="1" Click="SendLiveVoiceMessage_Click"
-                                    Background="#00E676" Width="100" Height="40" Margin="10,0,0,0" Cursor="Hand">
+                                    Background="{DynamicResource Accent}" Width="100" Height="40" Margin="10,0,0,0" Cursor="Hand">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="{TemplateBinding Background}" CornerRadius="10">
                                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                                <TextBlock Text="Konuş 🎙️" Foreground="#04121E" FontWeight="Bold" FontSize="12"/>
+                                                <TextBlock Text="Konuş 🎙️" Foreground="{DynamicResource OnAccent}" FontWeight="Bold" FontSize="12"/>
                                             </StackPanel>
                                         </Border>
                                     </ControlTemplate>
@@ -1490,7 +1537,7 @@
             </Grid>
 
             <!-- ==================== VIEW 3: REKOLTE & VERİM HESAPLAMA ==================== -->
-            <Grid x:Name="RekolteView" Visibility="Collapsed" Background="#081220">
+            <Grid x:Name="RekolteView" Visibility="Collapsed" Background="{DynamicResource AppBg}">
                 <ScrollViewer VerticalScrollBarVisibility="Auto">
                     <Grid Margin="32,24">
                         <Grid.RowDefinitions>
@@ -1506,14 +1553,14 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel>
                                 <TextBlock Text="🌾 Ortalama Ağaç ve Meyve Sayısı ile Rekolte &amp; Gelir Hesaplayıcı" 
-                                           FontSize="20" FontWeight="Bold" Foreground="#ECEFF4"/>
+                                           FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
                                 <TextBlock Text="Bahçenizdeki tahmini verimi, net tonajı, gereken kasa adedini ve beklenen ciroyu anlık simüle edin." 
-                                           FontSize="12" Foreground="#7E93AA" Margin="0,4,0,0"/>
+                                           FontSize="12" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0"/>
                             </StackPanel>
 
                             <Button Grid.Column="1" Click="BackToAnaliz_Click"
-                                    Background="#102544" BorderBrush="#1E3E6B" BorderThickness="1.5"
-                                    Foreground="#ECEFF4" FontWeight="Bold" FontSize="12" Padding="16,8" Cursor="Hand">
+                                    Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.5"
+                                    Foreground="{DynamicResource TextPrimary}" FontWeight="Bold" FontSize="12" Padding="16,8" Cursor="Hand">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
                                         <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" 
@@ -1534,17 +1581,17 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- LEFT: PARAMETERS CARD -->
-                            <Border Grid.Column="0" Background="#0C1B33" CornerRadius="16" BorderBrush="#183359" BorderThickness="1.5" Padding="22">
+                            <Border Grid.Column="0" Background="{DynamicResource Surface}" CornerRadius="16" BorderBrush="{DynamicResource Border}" BorderThickness="1.5" Padding="22">
                                 <StackPanel>
-                                    <TextBlock Text="⚙️ Bahçe ve Ağaç Parametreleri" FontSize="15" FontWeight="Bold" Foreground="#00E676" Margin="0,0,0,16"/>
+                                    <TextBlock Text="⚙️ Bahçe ve Ağaç Parametreleri" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Margin="0,0,0,16"/>
 
                                     <!-- Crop Type -->
-                                    <TextBlock Text="Meyve Türü Seçimi:" Foreground="#8FA3BF" FontSize="11" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Meyve Türü Seçimi:" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold"/>
 
                                     <!-- Quick Visual Toggle Buttons for Citrus Crop -->
                                     <StackPanel Orientation="Horizontal" Margin="0,5,0,8">
                                         <Button x:Name="YieldSelectLimonBtn" Click="YieldSelectCrop_Click" Tag="limon"
-                                                Background="#2E2408" BorderBrush="#FFD600" BorderThickness="1.5"
+                                                Background="{DynamicResource GoldSoft}" BorderBrush="{DynamicResource Gold}" BorderThickness="1.5"
                                                 Padding="14,6" Margin="0,0,8,0" Cursor="Hand" ToolTip="Limon rekolte ve gelir hesabını seç">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
@@ -1556,12 +1603,12 @@
                                             </Button.Template>
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="🍋" FontSize="13" Margin="0,0,6,0"/>
-                                                <TextBlock x:Name="YieldLimonBtnText" Text="🍋 Limon Bahçesi" Foreground="#FFD600" FontSize="12" FontWeight="Bold"/>
+                                                <TextBlock x:Name="YieldLimonBtnText" Text="🍋 Limon Bahçesi" Foreground="{DynamicResource GoldText}" FontSize="12" FontWeight="Bold"/>
                                             </StackPanel>
                                         </Button>
 
                                         <Button x:Name="YieldSelectPortakalBtn" Click="YieldSelectCrop_Click" Tag="portakal"
-                                                Background="#102544" BorderBrush="#1C3D68" BorderThickness="1.2"
+                                                Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2"
                                                 Padding="14,6" Cursor="Hand" ToolTip="Portakal rekolte ve gelir hesabını seç">
                                             <Button.Template>
                                                 <ControlTemplate TargetType="Button">
@@ -1573,7 +1620,7 @@
                                             </Button.Template>
                                             <StackPanel Orientation="Horizontal">
                                                 <TextBlock Text="🍊" FontSize="13" Margin="0,0,6,0"/>
-                                                <TextBlock x:Name="YieldPortakalBtnText" Text="🍊 Portakal Bahçesi" Foreground="#8899AA" FontSize="12" FontWeight="SemiBold"/>
+                                                <TextBlock x:Name="YieldPortakalBtnText" Text="🍊 Portakal Bahçesi" Foreground="{DynamicResource TextSecondary}" FontSize="12" FontWeight="SemiBold"/>
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
@@ -1584,32 +1631,32 @@
 
                                     <!-- Tree Count Slider -->
                                     <Grid>
-                                        <TextBlock Text="Toplam Narenciye Ağaç Sayısı:" Foreground="#8FA3BF" FontSize="11" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="TreeCountValueText" Text="300 Ağaç" Foreground="#00E676" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="Toplam Narenciye Ağaç Sayısı:" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="TreeCountValueText" Text="300 Ağaç" Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <Slider x:Name="TreeCountSlider" Style="{StaticResource SliderInputStyle}"
                                             Minimum="10" Maximum="2500" Value="300" TickFrequency="25" ValueChanged="YieldInput_Changed"/>
 
                                     <!-- Fruits Per Tree Slider -->
                                     <Grid>
-                                        <TextBlock Text="Ağaç Başına Ortalama Meyve Adedi:" Foreground="#8FA3BF" FontSize="11" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="FruitPerTreeValueText" Text="650 Meyve" Foreground="#00E676" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="Ağaç Başına Ortalama Meyve Adedi:" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="FruitPerTreeValueText" Text="650 Meyve" Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <Slider x:Name="FruitPerTreeSlider" Style="{StaticResource SliderInputStyle}"
                                             Minimum="50" Maximum="1400" Value="650" TickFrequency="25" ValueChanged="YieldInput_Changed"/>
 
                                     <!-- Average Fruit Weight (Grams) -->
                                     <Grid>
-                                        <TextBlock Text="Ortalama Meyve Ağırlığı (Gram):" Foreground="#8FA3BF" FontSize="11" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="FruitWeightValueText" Text="125 g" Foreground="#3498DB" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="Ortalama Meyve Ağırlığı (Gram):" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="FruitWeightValueText" Text="125 g" Foreground="{DynamicResource BlueText}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <Slider x:Name="FruitWeightSlider" Style="{StaticResource SliderInputStyle}"
                                             Minimum="60" Maximum="350" Value="125" TickFrequency="5" ValueChanged="YieldInput_Changed"/>
 
                                     <!-- Price Per Kg -->
                                     <Grid>
-                                        <TextBlock Text="Beklenen Satış Fiyatı (TL/kg):" Foreground="#8FA3BF" FontSize="11" FontWeight="SemiBold"/>
-                                        <TextBlock x:Name="PricePerKgValueText" Text="26 TL/kg" Foreground="#F39C12" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
+                                        <TextBlock Text="Beklenen Satış Fiyatı (TL/kg):" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="PricePerKgValueText" Text="26 TL/kg" Foreground="{DynamicResource Orange}" FontWeight="Bold" FontSize="12" HorizontalAlignment="Right"/>
                                     </Grid>
                                     <Slider x:Name="PricePerKgSlider" Style="{StaticResource SliderInputStyle}"
                                             Minimum="5" Maximum="80" Value="26" TickFrequency="1" ValueChanged="YieldInput_Changed"/>
@@ -1618,10 +1665,10 @@
                                     <Button Click="SpeakYield_Click" Height="42" Margin="0,10,0,8" Cursor="Hand">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
-                                                <Border Background="#16382B" BorderBrush="#00E676" BorderThickness="1.2" CornerRadius="10">
+                                                <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1.2" CornerRadius="10">
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <TextBlock Text="🔊" FontSize="14" Margin="0,0,8,0"/>
-                                                        <TextBlock Text="Rekolteyi MersiNova'dan Dinle" FontWeight="Bold" Foreground="#00E676" FontSize="12"/>
+                                                        <TextBlock Text="Rekolteyi MersiNova'dan Dinle" FontWeight="Bold" Foreground="{DynamicResource AccentText}" FontSize="12"/>
                                                     </StackPanel>
                                                 </Border>
                                             </ControlTemplate>
@@ -1631,10 +1678,10 @@
                                     <Button Click="SaveYieldToSql_Click" Height="42" Cursor="Hand">
                                         <Button.Template>
                                             <ControlTemplate TargetType="Button">
-                                                <Border Background="#00E676" CornerRadius="10">
+                                                <Border Background="{DynamicResource Accent}" CornerRadius="10">
                                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
                                                         <TextBlock Text="💾" FontSize="14" Margin="0,0,8,0"/>
-                                                        <TextBlock Text="Bu Rekolteyi SQL'e Kaydet" FontWeight="Bold" Foreground="#04121E" FontSize="12"/>
+                                                        <TextBlock Text="Bu Rekolteyi SQL'e Kaydet" FontWeight="Bold" Foreground="{DynamicResource OnAccent}" FontSize="12"/>
                                                     </StackPanel>
                                                 </Border>
                                             </ControlTemplate>
@@ -1647,25 +1694,25 @@
                             <StackPanel Grid.Column="2">
 
                                 <!-- Top Headline Banner -->
-                                <Border Background="#102544" CornerRadius="14" Padding="20" Margin="0,0,0,16" BorderBrush="#1A3B66" BorderThickness="1">
+                                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="14" Padding="20" Margin="0,0,0,16" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
                                     <Grid>
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
                                         <StackPanel>
-                                            <TextBlock Text="TAHMİNİ NET REKOLTE" Foreground="#7E93AA" FontSize="11" FontWeight="Bold"/>
+                                            <TextBlock Text="TAHMİNİ NET REKOLTE" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="Bold"/>
                                             <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                                <TextBlock x:Name="NetTonajKpiText" Text="5.65 Ton" Foreground="#00E676" FontSize="28" FontWeight="ExtraBold"/>
-                                                <TextBlock x:Name="GrossTonajSubText" Text="(Brüt: 6.08 Ton)" Foreground="#7E93AA" FontSize="14" VerticalAlignment="Bottom" Margin="10,0,0,4"/>
+                                                <TextBlock x:Name="NetTonajKpiText" Text="5.65 Ton" Foreground="{DynamicResource AccentText}" FontSize="28" FontWeight="ExtraBold"/>
+                                                <TextBlock x:Name="GrossTonajSubText" Text="(Brüt: 6.08 Ton)" Foreground="{DynamicResource TextSecondary}" FontSize="14" VerticalAlignment="Bottom" Margin="10,0,0,4"/>
                                             </StackPanel>
-                                            <TextBlock Text="%7 standart fire/ıskarta payı düşülmüştür." Foreground="#5A718C" FontSize="11" Margin="0,2,0,0"/>
+                                            <TextBlock Text="%7 standart fire/ıskarta payı düşülmüştür." Foreground="{DynamicResource TextMuted}" FontSize="11" Margin="0,2,0,0"/>
                                         </StackPanel>
 
-                                        <Border Grid.Column="1" Background="#16382B" CornerRadius="12" Padding="16,8" VerticalAlignment="Center">
+                                        <Border Grid.Column="1" Background="{DynamicResource AccentSoft}" CornerRadius="12" Padding="16,8" VerticalAlignment="Center">
                                             <StackPanel HorizontalAlignment="Center">
-                                                <TextBlock Text="TAHMİNİ CİRO" Foreground="#7E93AA" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center"/>
-                                                <TextBlock x:Name="EstimatedRevenueKpiText" Text="₺158.200 TL" Foreground="#00E676" FontSize="20" FontWeight="ExtraBold" HorizontalAlignment="Center"/>
+                                                <TextBlock Text="TAHMİNİ CİRO" Foreground="{DynamicResource TextSecondary}" FontSize="10" FontWeight="Bold" HorizontalAlignment="Center"/>
+                                                <TextBlock x:Name="EstimatedRevenueKpiText" Text="₺158.200 TL" Foreground="{DynamicResource AccentText}" FontSize="20" FontWeight="ExtraBold" HorizontalAlignment="Center"/>
                                             </StackPanel>
                                         </Border>
                                     </Grid>
@@ -1684,61 +1731,61 @@
                                     </Grid.ColumnDefinitions>
 
                                     <!-- Card 1: Toplam Meyve Adedi -->
-                                    <Border Grid.Row="0" Grid.Column="0" Background="#0C1B33" CornerRadius="12" Padding="16" Margin="0,0,0,14" BorderBrush="#183359" BorderThickness="1">
+                                    <Border Grid.Row="0" Grid.Column="0" Background="{DynamicResource Surface}" CornerRadius="12" Padding="16" Margin="0,0,0,14" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                                 <TextBlock Text="🍏" FontSize="16" Margin="0,0,8,0"/>
-                                                <TextBlock Text="Toplam Meyve Adedi" Foreground="#7E93AA" FontSize="11" FontWeight="Bold"/>
+                                                <TextBlock Text="Toplam Meyve Adedi" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="Bold"/>
                                             </StackPanel>
-                                            <TextBlock x:Name="TotalFruitCountText" Text="45.000 Adet" Foreground="#ECEFF4" FontSize="18" FontWeight="Bold"/>
-                                            <TextBlock Text="Ağaç sayısı × Ağaç başı meyve" Foreground="#5A718C" FontSize="10" Margin="0,2,0,0"/>
+                                            <TextBlock x:Name="TotalFruitCountText" Text="45.000 Adet" Foreground="{DynamicResource TextPrimary}" FontSize="18" FontWeight="Bold"/>
+                                            <TextBlock Text="Ağaç sayısı × Ağaç başı meyve" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
 
                                     <!-- Card 2: Kasa İhtiyacı -->
-                                    <Border Grid.Row="0" Grid.Column="2" Background="#0C1B33" CornerRadius="12" Padding="16" Margin="0,0,0,14" BorderBrush="#183359" BorderThickness="1">
+                                    <Border Grid.Row="0" Grid.Column="2" Background="{DynamicResource Surface}" CornerRadius="12" Padding="16" Margin="0,0,0,14" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                                 <TextBlock Text="🧺" FontSize="16" Margin="0,0,8,0"/>
-                                                <TextBlock Text="Gereken Kasa Sayısı" Foreground="#7E93AA" FontSize="11" FontWeight="Bold"/>
+                                                <TextBlock Text="Gereken Kasa Sayısı" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="Bold"/>
                                             </StackPanel>
-                                            <TextBlock x:Name="CrateCountText" Text="~283 Standart Kasa" Foreground="#3498DB" FontSize="18" FontWeight="Bold"/>
-                                            <TextBlock Text="20 kg standart sebze/meyve kasası" Foreground="#5A718C" FontSize="10" Margin="0,2,0,0"/>
+                                            <TextBlock x:Name="CrateCountText" Text="~283 Standart Kasa" Foreground="{DynamicResource BlueText}" FontSize="18" FontWeight="Bold"/>
+                                            <TextBlock Text="20 kg standart sebze/meyve kasası" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
 
                                     <!-- Card 3: Haftalık Sulama İhtiyacı -->
-                                    <Border Grid.Row="1" Grid.Column="0" Background="#0C1B33" CornerRadius="12" Padding="16" BorderBrush="#183359" BorderThickness="1">
+                                    <Border Grid.Row="1" Grid.Column="0" Background="{DynamicResource Surface}" CornerRadius="12" Padding="16" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                                 <TextBlock Text="💧" FontSize="16" Margin="0,0,8,0"/>
-                                                <TextBlock Text="Haftalık Sulama İhtiyacı" Foreground="#7E93AA" FontSize="11" FontWeight="Bold"/>
+                                                <TextBlock Text="Haftalık Sulama İhtiyacı" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="Bold"/>
                                             </StackPanel>
-                                            <TextBlock x:Name="WeeklyWaterText" Text="~10.500 Litre / Hafta" Foreground="#3498DB" FontSize="17" FontWeight="Bold"/>
-                                            <TextBlock Text="Ağaç başı ortalama 35 L damla sulama" Foreground="#5A718C" FontSize="10" Margin="0,2,0,0"/>
+                                            <TextBlock x:Name="WeeklyWaterText" Text="~10.500 Litre / Hafta" Foreground="{DynamicResource BlueText}" FontSize="17" FontWeight="Bold"/>
+                                            <TextBlock Text="Ağaç başı ortalama 35 L damla sulama" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
 
                                     <!-- Card 4: Hasat İşgücü & Gün -->
-                                    <Border Grid.Row="1" Grid.Column="2" Background="#0C1B33" CornerRadius="12" Padding="16" BorderBrush="#183359" BorderThickness="1">
+                                    <Border Grid.Row="1" Grid.Column="2" Background="{DynamicResource Surface}" CornerRadius="12" Padding="16" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                         <StackPanel>
                                             <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
                                                 <TextBlock Text="👨‍🌾" FontSize="16" Margin="0,0,8,0"/>
-                                                <TextBlock Text="Tahmini Hasat Süresi" Foreground="#7E93AA" FontSize="11" FontWeight="Bold"/>
+                                                <TextBlock Text="Tahmini Hasat Süresi" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="Bold"/>
                                             </StackPanel>
-                                            <TextBlock x:Name="LaborDaysText" Text="4 İşçi ile ~4 Gün" Foreground="#F39C12" FontSize="17" FontWeight="Bold"/>
-                                            <TextBlock Text="1 ton hasat ≈ 1.6 adam-gün kabulü" Foreground="#5A718C" FontSize="10" Margin="0,2,0,0"/>
+                                            <TextBlock x:Name="LaborDaysText" Text="4 İşçi ile ~4 Gün" Foreground="{DynamicResource Orange}" FontSize="17" FontWeight="Bold"/>
+                                            <TextBlock Text="1 ton hasat ≈ 1.6 adam-gün kabulü" Foreground="{DynamicResource TextMuted}" FontSize="10" Margin="0,2,0,0"/>
                                         </StackPanel>
                                     </Border>
                                 </Grid>
 
                                 <!-- Spoken Advice Banner -->
-                                <Border Background="#102544" CornerRadius="12" Padding="16" BorderBrush="#1A3B66" BorderThickness="1">
+                                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="16" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1">
                                     <StackPanel>
-                                        <TextBlock Text="🤖 Nova'nın Rekolte Yorumu:" Foreground="#00E676" FontSize="12" FontWeight="Bold" Margin="0,0,0,6"/>
+                                        <TextBlock Text="🤖 Nova'nın Rekolte Yorumu:" Foreground="{DynamicResource AccentText}" FontSize="12" FontWeight="Bold" Margin="0,0,0,6"/>
                                         <TextBlock x:Name="NovaYieldSummaryText" 
                                                    Text="300 ağaç ve ortalama 150 meyve ile parselinizden yaklaşık 5.65 ton net ürün elde edilmesi beklenmektedir. Hasat öncesi potasyum desteği meyve iriliğini ve tonajı %8 artırabilir." 
-                                                   Foreground="#ECEFF4" FontSize="12.5" TextWrapping="Wrap" LineHeight="19"/>
+                                                   Foreground="{DynamicResource TextPrimary}" FontSize="12.5" TextWrapping="Wrap" LineHeight="19"/>
                                     </StackPanel>
                                 </Border>
 
@@ -1749,7 +1796,7 @@
             </Grid>
 
             <!-- ==================== VIEW 4: SQL DATABASE MANAGEMENT ==================== -->
-            <Grid x:Name="SqlDatabaseView" Visibility="Collapsed" Background="#081220">
+            <Grid x:Name="SqlDatabaseView" Visibility="Collapsed" Background="{DynamicResource AppBg}">
                 <Grid Margin="28,24">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto"/>
@@ -1764,12 +1811,12 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <StackPanel>
-                            <TextBlock Text="📊 MersiNova Tarla &amp; Rekolte SQL Veritabanı" FontSize="20" FontWeight="Bold" Foreground="#ECEFF4"/>
-                            <TextBlock x:Name="SqlDbPathText" Text="SQLite Veritabanı: mersinova_tarla.db" FontSize="12" Foreground="#3498DB" Margin="0,4,0,0"/>
+                            <TextBlock Text="📊 MersiNova Tarla &amp; Rekolte SQL Veritabanı" FontSize="20" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}"/>
+                            <TextBlock x:Name="SqlDbPathText" Text="SQLite Veritabanı: mersinova_tarla.db" FontSize="12" Foreground="{DynamicResource BlueText}" Margin="0,4,0,0"/>
                         </StackPanel>
                         <Button Grid.Column="1" Click="BackToAnaliz_Click"
-                                Background="#102544" BorderBrush="#1E3E6B" BorderThickness="1.5"
-                                Foreground="#ECEFF4" FontWeight="Bold" FontSize="13" Padding="18,8" Cursor="Hand">
+                                Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.5"
+                                Foreground="{DynamicResource TextPrimary}" FontWeight="Bold" FontSize="13" Padding="18,8" Cursor="Hand">
                             <Button.Template>
                                 <ControlTemplate TargetType="Button">
                                     <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" 
@@ -1782,20 +1829,20 @@
                     </Grid>
 
                     <!-- Query Bar -->
-                    <Border Grid.Row="1" Background="#0C1B33" CornerRadius="12" Padding="14" Margin="0,0,0,16" BorderBrush="#183359" BorderThickness="1.5">
+                    <Border Grid.Row="1" Background="{DynamicResource Surface}" CornerRadius="12" Padding="14" Margin="0,0,0,16" BorderBrush="{DynamicResource Border}" BorderThickness="1.5">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="*"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="SQL Sorgusu:" Foreground="#00E676" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                            <TextBlock Text="SQL Sorgusu:" Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="12" VerticalAlignment="Center" Margin="0,0,10,0"/>
                             <TextBox Grid.Column="1" x:Name="SqlQueryBox"
                                      Text="SELECT Id, TarlaAdi, UrunTuru, OlgunlukDurumu, OlgunlukYuzdesi, SulamaGunu, IlacGubreGunu, Tarih FROM TarlaAnalizleri ORDER BY Id DESC;"
-                                     Background="#07101C" Foreground="#ECEFF4" FontFamily="Consolas" FontSize="12"
-                                     BorderBrush="#1E3E6B" BorderThickness="1" Padding="10,6" Margin="0,0,12,0"/>
+                                     Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextPrimary}" FontFamily="Consolas" FontSize="12"
+                                     BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1" Padding="10,6" Margin="0,0,12,0"/>
                             <Button Grid.Column="2" Click="ExecuteSql_Click"
-                                    Background="#00E676" Foreground="#04121E" FontWeight="Bold" FontSize="12"
+                                    Background="{DynamicResource Accent}" Foreground="{DynamicResource OnAccent}" FontWeight="Bold" FontSize="12"
                                     Padding="16,8" Cursor="Hand">
                                 <Button.Template>
                                     <ControlTemplate TargetType="Button">
@@ -1809,16 +1856,16 @@
                     </Border>
 
                     <!-- Real DataGrid -->
-                    <Border Grid.Row="2" Background="#0C1B33" CornerRadius="12" BorderBrush="#183359" BorderThickness="1.5" Padding="2">
+                    <Border Grid.Row="2" Background="{DynamicResource Surface}" CornerRadius="12" BorderBrush="{DynamicResource Border}" BorderThickness="1.5" Padding="2">
                         <DataGrid x:Name="SqlRecordsDataGrid"
                                   AutoGenerateColumns="True"
                                   IsReadOnly="True"
-                                  Background="#0A182C"
-                                  Foreground="#ECEFF4"
-                                  RowBackground="#0E1E36"
-                                  AlternatingRowBackground="#122542"
+                                  Background="{DynamicResource SurfaceSunken}"
+                                  Foreground="{DynamicResource TextPrimary}"
+                                  RowBackground="{DynamicResource Surface}"
+                                  AlternatingRowBackground="{DynamicResource SurfaceAlt}"
                                   GridLinesVisibility="Horizontal"
-                                  HorizontalGridLinesBrush="#1A3B66"
+                                  HorizontalGridLinesBrush="{DynamicResource BorderStrong}"
                                   BorderThickness="0"
                                   FontSize="12"
                                   HeadersVisibility="Column"/>
@@ -1836,7 +1883,7 @@
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
                         <!-- 1. Header & Actions -->
-                    <Border Grid.Row="0" Background="#0C1B33" BorderBrush="#1C3D68" BorderThickness="1.5" CornerRadius="16" Padding="20,12" Margin="0,0,0,14">
+                    <Border Grid.Row="0" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.5" CornerRadius="16" Padding="20,12" Margin="0,0,0,14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*"/>
@@ -1847,22 +1894,22 @@
                                 <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                     <TextBlock Text="🌤️" FontSize="20" Margin="0,0,8,0" VerticalAlignment="Center"/>
                                     <TextBlock Text="Meteoroloji Genel Müdürlüğü &amp; Radar Zirai Hava Durumu" 
-                                           Foreground="#ECEFF4" FontSize="16" FontWeight="ExtraBold" VerticalAlignment="Center"/>
-                                    <Border Background="#103622" CornerRadius="6" Padding="8,3" Margin="12,0,0,0" VerticalAlignment="Center">
-                                        <TextBlock Text="● Canlı Radar &amp; Uydu Verisi" Foreground="#00E676" FontSize="10.5" FontWeight="Bold"/>
+                                           Foreground="{DynamicResource TextPrimary}" FontSize="16" FontWeight="ExtraBold" VerticalAlignment="Center"/>
+                                    <Border Background="{DynamicResource AccentSoft}" CornerRadius="6" Padding="8,3" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="● Canlı Radar &amp; Uydu Verisi" Foreground="{DynamicResource AccentText}" FontSize="10.5" FontWeight="Bold"/>
                                     </Border>
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-                                    <TextBlock Text="📍 Seçili Parsel:" Foreground="#7E93AA" FontSize="11.5" Margin="0,0,6,0"/>
-                                    <TextBlock x:Name="WeatherViewLocationText" Text="Mersin / Erdemli - Limonlu" Foreground="#FFD600" FontSize="11.5" FontWeight="Bold" Margin="0,0,12,0"/>
-                                    <TextBlock x:Name="WeatherViewCoordsText" Text="🌐 36.6025° K, 34.3142° D" Foreground="#88A0B8" FontSize="11"/>
+                                    <TextBlock Text="📍 Seçili Parsel:" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" Margin="0,0,6,0"/>
+                                    <TextBlock x:Name="WeatherViewLocationText" Text="Mersin / Erdemli - Limonlu" Foreground="{DynamicResource GoldText}" FontSize="11.5" FontWeight="Bold" Margin="0,0,12,0"/>
+                                    <TextBlock x:Name="WeatherViewCoordsText" Text="🌐 36.6025° K, 34.3142° D" Foreground="{DynamicResource TextSecondary}" FontSize="11"/>
                                 </StackPanel>
                             </StackPanel>
 
                             <!-- Action Buttons -->
                             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Click="RefreshWeather_Click"
-                                    Background="#142C4E" BorderBrush="#00E676" BorderThickness="1.2"
+                                    Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Accent}" BorderThickness="1.2"
                                     Padding="14,8" Margin="0,0,8,0" Cursor="Hand" ToolTip="Meteoroloji Verilerini Yenile">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
@@ -1870,7 +1917,7 @@
                                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="🔄" FontSize="12" Margin="0,0,6,0"/>
-                                                    <TextBlock Text="Verileri Güncelle" Foreground="#00E676" FontSize="11.5" FontWeight="Bold"/>
+                                                    <TextBlock Text="Verileri Güncelle" Foreground="{DynamicResource AccentText}" FontSize="11.5" FontWeight="Bold"/>
                                                 </StackPanel>
                                             </Border>
                                         </ControlTemplate>
@@ -1878,7 +1925,7 @@
                                 </Button>
 
                                 <Button Click="SpeakWeatherReport_Click"
-                                    Background="#221020" BorderBrush="#FF5252" BorderThickness="1.2"
+                                    Background="{DynamicResource DangerSoft}" BorderBrush="{DynamicResource Danger}" BorderThickness="1.2"
                                     Padding="14,8" Cursor="Hand" ToolTip="Sesli Asistan Nova 7 Günlük Zirai Raporu Okusun">
                                     <Button.Template>
                                         <ControlTemplate TargetType="Button">
@@ -1886,7 +1933,7 @@
                                                 BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10" Padding="{TemplateBinding Padding}">
                                                 <StackPanel Orientation="Horizontal">
                                                     <TextBlock Text="🗣️" FontSize="12" Margin="0,0,6,0"/>
-                                                    <TextBlock Text="Hava Durumunu Seslendir" Foreground="#FF8A80" FontSize="11.5" FontWeight="Bold"/>
+                                                    <TextBlock Text="Hava Durumunu Seslendir" Foreground="{DynamicResource DangerText}" FontSize="11.5" FontWeight="Bold"/>
                                                 </StackPanel>
                                             </Border>
                                         </ControlTemplate>
@@ -1897,7 +1944,7 @@
                     </Border>
 
                     <!-- 2. Current Live Weather Hero Card -->
-                    <Border Grid.Row="1" Background="#0A182C" BorderBrush="#18365D" BorderThickness="1.5" CornerRadius="18" Padding="24,18" Margin="0,0,0,14">
+                    <Border Grid.Row="1" Background="{DynamicResource SurfaceSunken}" BorderBrush="{DynamicResource Border}" BorderThickness="1.5" CornerRadius="18" Padding="24,18" Margin="0,0,0,14">
                         <Grid>
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="280"/>
@@ -1910,46 +1957,46 @@
                                     <TextBlock x:Name="HeroWeatherIcon" Text="☀️" FontSize="48" Margin="0,0,16,0" VerticalAlignment="Center"/>
                                     <StackPanel VerticalAlignment="Center">
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock x:Name="HeroTempText" Text="22.4" FontSize="38" FontWeight="ExtraBold" Foreground="#ECEFF4"/>
-                                            <TextBlock Text="°C" FontSize="24" FontWeight="Bold" Foreground="#00E676" VerticalAlignment="Top" Margin="2,4,0,0"/>
+                                            <TextBlock x:Name="HeroTempText" Text="22.4" FontSize="38" FontWeight="ExtraBold" Foreground="{DynamicResource TextPrimary}"/>
+                                            <TextBlock Text="°C" FontSize="24" FontWeight="Bold" Foreground="{DynamicResource AccentText}" VerticalAlignment="Top" Margin="2,4,0,0"/>
                                         </StackPanel>
-                                        <TextBlock x:Name="HeroWeatherDesc" Text="Açık &amp; Güneşli" Foreground="#FFD600" FontSize="13" FontWeight="Bold"/>
+                                        <TextBlock x:Name="HeroWeatherDesc" Text="Açık &amp; Güneşli" Foreground="{DynamicResource GoldText}" FontSize="13" FontWeight="Bold"/>
                                     </StackPanel>
                                 </StackPanel>
-                                <TextBlock Text="🌾 Narenciye İçin Elverişli İklim Şartları" Foreground="#7E93AA" FontSize="11" Margin="2,6,0,0"/>
+                                <TextBlock Text="🌾 Narenciye İçin Elverişli İklim Şartları" Foreground="{DynamicResource TextSecondary}" FontSize="11" Margin="2,6,0,0"/>
                             </StackPanel>
 
                             <!-- Right: 4 Metrics Grid -->
                             <UniformGrid Grid.Column="1" Columns="4" VerticalAlignment="Center">
-                                <Border Background="#0E233E" CornerRadius="12" Padding="14,12" Margin="4,0" BorderBrush="#16385A" BorderThickness="1">
+                                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,12" Margin="4,0" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                     <StackPanel HorizontalAlignment="Center">
-                                        <TextBlock Text="💧 Bağıl Nem" Foreground="#88A0B8" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                        <TextBlock x:Name="HeroHumidityText" Text="%58" Foreground="#38BDF8" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Normal Seviye" Foreground="#5A718C" FontSize="9.5" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="💧 Bağıl Nem" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="HeroHumidityText" Text="%58" Foreground="{DynamicResource BlueText}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Normal Seviye" Foreground="{DynamicResource TextMuted}" FontSize="9.5" HorizontalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
 
-                                <Border Background="#0E233E" CornerRadius="12" Padding="14,12" Margin="4,0" BorderBrush="#16385A" BorderThickness="1">
+                                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,12" Margin="4,0" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                     <StackPanel HorizontalAlignment="Center">
-                                        <TextBlock Text="💨 Rüzgar Hızı" Foreground="#88A0B8" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                        <TextBlock x:Name="HeroWindText" Text="12 km/s" Foreground="#00E676" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Meltem / Sakin" Foreground="#5A718C" FontSize="9.5" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="💨 Rüzgar Hızı" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="HeroWindText" Text="12 km/s" Foreground="{DynamicResource AccentText}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Meltem / Sakin" Foreground="{DynamicResource TextMuted}" FontSize="9.5" HorizontalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
 
-                                <Border Background="#0E233E" CornerRadius="12" Padding="14,12" Margin="4,0" BorderBrush="#16385A" BorderThickness="1">
+                                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,12" Margin="4,0" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                     <StackPanel HorizontalAlignment="Center">
-                                        <TextBlock Text="🌧️ Anlık Yağış" Foreground="#88A0B8" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                        <TextBlock x:Name="HeroRainText" Text="0.0 mm" Foreground="#FFD600" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Yağışsız" Foreground="#5A718C" FontSize="9.5" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="🌧️ Anlık Yağış" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="HeroRainText" Text="0.0 mm" Foreground="{DynamicResource GoldText}" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Yağışsız" Foreground="{DynamicResource TextMuted}" FontSize="9.5" HorizontalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
 
-                                <Border Background="#0E233E" CornerRadius="12" Padding="14,12" Margin="4,0" BorderBrush="#16385A" BorderThickness="1">
+                                <Border Background="{DynamicResource SurfaceAlt}" CornerRadius="12" Padding="14,12" Margin="4,0" BorderBrush="{DynamicResource Border}" BorderThickness="1">
                                     <StackPanel HorizontalAlignment="Center">
-                                        <TextBlock Text="⚡ Afet Radarı" Foreground="#88A0B8" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
-                                        <TextBlock x:Name="HeroRiskText" Text="Emniyetli" Foreground="#00E676" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
-                                        <TextBlock Text="Radar Aktif" Foreground="#5A718C" FontSize="9.5" HorizontalAlignment="Center"/>
+                                        <TextBlock Text="⚡ Afet Radarı" Foreground="{DynamicResource TextSecondary}" FontSize="11" FontWeight="SemiBold" HorizontalAlignment="Center"/>
+                                        <TextBlock x:Name="HeroRiskText" Text="Emniyetli" Foreground="{DynamicResource AccentText}" FontSize="18" FontWeight="Bold" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                                        <TextBlock Text="Radar Aktif" Foreground="{DynamicResource TextMuted}" FontSize="9.5" HorizontalAlignment="Center"/>
                                     </StackPanel>
                                 </Border>
                             </UniformGrid>
@@ -1965,13 +2012,13 @@
                         </Grid.RowDefinitions>
 
                         <TextBlock Grid.Row="0" Text="📅 7 GÜNLÜK GÜN GÜN ZİRAİ TAHMİN &amp; TARIMSAL REHBER" 
-                               Foreground="#FFD600" FontSize="13" FontWeight="Bold" Margin="4,0,0,10"/>
+                               Foreground="{DynamicResource GoldText}" FontSize="13" FontWeight="Bold" Margin="4,0,0,10"/>
 
                         <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled">
                             <StackPanel x:Name="DailyCardsPanel" Orientation="Horizontal"/>
                         </ScrollViewer>
 
-                        <Border Grid.Row="2" x:Name="WeatherAdviceBorder" Background="#0A2222" BorderBrush="#00E676" BorderThickness="1.5" CornerRadius="14" Padding="16,10" Margin="0,12,0,0">
+                        <Border Grid.Row="2" x:Name="WeatherAdviceBorder" Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1.5" CornerRadius="14" Padding="16,10" Margin="0,12,0,0">
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto"/>
@@ -1979,10 +2026,10 @@
                                 </Grid.ColumnDefinitions>
                                 <TextBlock x:Name="WeatherAdviceIcon" Text="🛡️" FontSize="20" Margin="0,0,12,0" VerticalAlignment="Center"/>
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                    <TextBlock x:Name="WeatherAdviceTitle" Text="METEOROLOJİK DEĞERLENDİRME: HAVA ŞARTLARI EMNİYETLİ" Foreground="#00E676" FontSize="11" FontWeight="ExtraBold"/>
+                                    <TextBlock x:Name="WeatherAdviceTitle" Text="METEOROLOJİK DEĞERLENDİRME: HAVA ŞARTLARI EMNİYETLİ" Foreground="{DynamicResource AccentText}" FontSize="11" FontWeight="ExtraBold"/>
                                     <TextBlock x:Name="WeatherAdviceDetailText" 
                                            Text="Bölgenizde dolu veya aşırı sağanak yağış riski bulunmamaktadır. Hava şartları narenciye için tamamen elverişli ve emniyetli seyretmektedir." 
-                                           Foreground="#ECEFF4" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"/>
+                                           Foreground="{DynamicResource TextPrimary}" FontSize="11.5" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,2,0,0"/>
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -1992,12 +2039,12 @@
                         <StackPanel Grid.Row="3" Margin="0,14,0,0">
                             <TextBlock x:Name="TxtRainParcelSubtitle" 
                            Text="Seçili parseller için geçmiş 5 yılın yıllık yağış toplamları ve araziye düşen su miktarı hesaplanıyor..." 
-                           FontSize="12" FontWeight="SemiBold" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                           FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" Margin="0,0,0,8"/>
 
                             <ItemsControl x:Name="MultiParcelRainfallItemsControl">
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Border Background="#0C1B33" BorderBrush="#1C3D68" BorderThickness="1.5" CornerRadius="16" Padding="18,14" Margin="0,0,0,12">
+                                        <Border Background="{DynamicResource Surface}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.5" CornerRadius="16" Padding="18,14" Margin="0,0,0,12">
                                             <StackPanel>
                                                 <Grid Margin="0,0,0,10">
                                                     <Grid.ColumnDefinitions>
@@ -2007,26 +2054,26 @@
 
                                                     <StackPanel Grid.Column="0" VerticalAlignment="Center">
                                                         <TextBlock Text="🌧️ Son 5 Yıllık Parsel Yağış ve Su Bütçesi Analizi (Open-Meteo Arşiv)" 
-                                                       FontSize="14.5" FontWeight="ExtraBold" Foreground="#38BDF8"/>
+                                                       FontSize="14.5" FontWeight="ExtraBold" Foreground="{DynamicResource BlueText}"/>
                                                         <TextBlock Text="{Binding CardHeader}" 
-                                                       FontSize="12" FontWeight="Bold" Foreground="#4ADE80" Margin="0,3,0,0"/>
+                                                       FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentText}" Margin="0,3,0,0"/>
                                                         <TextBlock Text="{Binding CardSubCoord}" 
-                                                       FontSize="11" Foreground="#94A3B8" Margin="0,1,0,0"/>
+                                                       FontSize="11" Foreground="{DynamicResource TextSecondary}" Margin="0,1,0,0"/>
                                                     </StackPanel>
 
-                                                    <Border Grid.Column="1" Background="#132D4A" BorderBrush="#0284C7" BorderThickness="1" CornerRadius="10" Padding="14,7">
+                                                    <Border Grid.Column="1" Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Blue}" BorderThickness="1" CornerRadius="10" Padding="14,7">
                                                         <StackPanel Orientation="Horizontal">
                                                             <StackPanel Margin="0,0,18,0">
-                                                                <TextBlock Text="Parsel Ort. (m² Başına)" FontSize="10.5" Foreground="#94A3B8"/>
-                                                                <TextBlock Text="{Binding AvgMmText}" FontSize="15" FontWeight="Bold" Foreground="#00E676"/>
+                                                                <TextBlock Text="Parsel Ort. (m² Başına)" FontSize="10.5" Foreground="{DynamicResource TextSecondary}"/>
+                                                                <TextBlock Text="{Binding AvgMmText}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/>
                                                             </StackPanel>
                                                             <StackPanel Margin="0,0,18,0">
-                                                                <TextBlock Text="Parsel + Civarı Ort." FontSize="10.5" Foreground="#94A3B8"/>
-                                                                <TextBlock Text="{Binding VicinityAvgText}" FontSize="15" FontWeight="Bold" Foreground="#FFD600"/>
+                                                                <TextBlock Text="Parsel + Civarı Ort." FontSize="10.5" Foreground="{DynamicResource TextSecondary}"/>
+                                                                <TextBlock Text="{Binding VicinityAvgText}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource GoldText}"/>
                                                             </StackPanel>
                                                             <StackPanel>
-                                                                <TextBlock Text="Parsele Düşen Ort. Su" FontSize="10.5" Foreground="#94A3B8"/>
-                                                                <TextBlock Text="{Binding AvgTonsText}" FontSize="15" FontWeight="Bold" Foreground="#38BDF8"/>
+                                                                <TextBlock Text="Parsele Düşen Ort. Su" FontSize="10.5" Foreground="{DynamicResource TextSecondary}"/>
+                                                                <TextBlock Text="{Binding AvgTonsText}" FontSize="15" FontWeight="Bold" Foreground="{DynamicResource BlueText}"/>
                                                             </StackPanel>
                                                         </StackPanel>
                                                     </Border>
@@ -2040,13 +2087,13 @@
                                                     </ItemsControl.ItemsPanel>
                                                     <ItemsControl.ItemTemplate>
                                                         <DataTemplate>
-                                                            <Border Background="#13263E" BorderBrush="#243E5E" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="4,0">
+                                                            <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource Border}" BorderThickness="1" CornerRadius="10" Padding="10,8" Margin="4,0">
                                                                 <StackPanel>
-                                                                    <TextBlock Text="{Binding YearLabel}" FontSize="13.5" FontWeight="Bold" Foreground="#ECEFF4" HorizontalAlignment="Center"/>
-                                                                    <TextBlock Text="{Binding ParcelLitersPerM2, StringFormat={}{0:N1} L/m²}" FontSize="16" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" Margin="0,4,0,1"/>
-                                                                    <TextBlock Text="{Binding VicinityAvgLitersPerM2, StringFormat=Civarı: {0:N1} L/m²}" FontSize="10.5" FontWeight="SemiBold" Foreground="#FFD600" HorizontalAlignment="Center"/>
-                                                                    <TextBlock Text="{Binding TotalParcelWaterTons, StringFormat={}{0:N0} Ton Su}" FontSize="11.5" FontWeight="SemiBold" Foreground="#00E676" HorizontalAlignment="Center" Margin="0,3,0,0"/>
-                                                                    <TextBlock Text="{Binding RainyDaysCount, StringFormat={}{0} Yağışlı Gün}" FontSize="10" Foreground="#88A0B8" HorizontalAlignment="Center" Margin="0,2,0,0"/>
+                                                                    <TextBlock Text="{Binding YearLabel}" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" HorizontalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding ParcelLitersPerM2, StringFormat={}{0:N1} L/m²}" FontSize="16" FontWeight="Bold" Foreground="{DynamicResource BlueText}" HorizontalAlignment="Center" Margin="0,4,0,1"/>
+                                                                    <TextBlock Text="{Binding VicinityAvgLitersPerM2, StringFormat=Civarı: {0:N1} L/m²}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource GoldText}" HorizontalAlignment="Center"/>
+                                                                    <TextBlock Text="{Binding TotalParcelWaterTons, StringFormat={}{0:N0} Ton Su}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentText}" HorizontalAlignment="Center" Margin="0,3,0,0"/>
+                                                                    <TextBlock Text="{Binding RainyDaysCount, StringFormat={}{0} Yağışlı Gün}" FontSize="10" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Center" Margin="0,2,0,0"/>
                                                                 </StackPanel>
                                                             </Border>
                                                         </DataTemplate>
@@ -2060,6 +2107,13 @@
                         </StackPanel>
                     </Grid>
                 </ScrollViewer>
+
+            <!-- ==================== VIEW 6: TOPRAK & SU ANALİZ MERKEZİ ==================== -->
+            <Grid x:Name="ToprakSuView" Visibility="Collapsed" Background="{DynamicResource AppBg}"/>
+
+            <!-- ==================== VIEW 7: TARIMSAL DESTEK & HİBE TAKVİMİ ==================== -->
+            <Grid x:Name="DesteklerView" Visibility="Collapsed" Background="{DynamicResource AppBg}"/>
+
             </Grid>
             <!-- END VIEWS CONTAINER -->
 

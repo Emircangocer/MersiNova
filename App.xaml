@@ -3,10 +3,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              ShutdownMode="OnExplicitShutdown">
     <Application.Resources>
+          
         <!-- Color Palette -->
         <Color x:Key="PrimaryGreen">#2ECC71</Color>
         <Color x:Key="DarkGreen">#1A8845</Color>
-        <Color x:Key="AccentGold">#F39C12</Color>
         <Color x:Key="BackgroundDark">#0A1628</Color>
         <Color x:Key="BackgroundCard">#0F2140</Color>
         <Color x:Key="BackgroundPanel">#152B52</Color>
@@ -92,12 +92,12 @@
 
         <!-- TextBox Style -->
         <Style x:Key="ModernTextBoxStyle" TargetType="TextBox">
-            <Setter Property="Background" Value="#0A1628"/>
-            <Setter Property="Foreground" Value="#ECEFF4"/>
+            <Setter Property="Background" Value="{DynamicResource AppBg}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="BorderThickness" Value="1.5"/>
-            <Setter Property="BorderBrush" Value="#1E3A5F"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
             <Setter Property="Padding" Value="12,8"/>
             <Setter Property="CaretBrush" Value="#2ECC71"/>
             <Setter Property="Template">

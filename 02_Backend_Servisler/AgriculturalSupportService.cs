@@ -1,11 +1,10 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
 using System.Text.Json;
 using System.Threading.Tasks;
-using static MersiNova.MainWindow;
 
 namespace MersiNova
 {
@@ -56,6 +55,26 @@ namespace MersiNova
 
         private static readonly HttpClient _http = new HttpClient { Timeout = TimeSpan.FromSeconds(10) };
 
+        private static string ResolveExistingDataPath()
+        {
+            if (File.Exists(LocalDataPath))
+                return LocalDataPath;
+
+            string cwdCandidate = Path.Combine(Directory.GetCurrentDirectory(), "04_Assets_ve_Scriptler", "destekler_2026.json");
+            if (File.Exists(cwdCandidate))
+                return cwdCandidate;
+
+            var dir = new DirectoryInfo(AppDomain.CurrentDomain.BaseDirectory);
+            for (int i = 0; i < 4 && dir != null; i++, dir = dir.Parent)
+            {
+                string parentCandidate = Path.Combine(dir.FullName, "04_Assets_ve_Scriptler", "destekler_2026.json");
+                if (File.Exists(parentCandidate))
+                    return parentCandidate;
+            }
+
+            return LocalDataPath;
+        }
+
         /// <summary>
         /// Önce GitHub'daki güncel listeyi çeker, yerel dosyayı yeniler ve süresi bitenleri otomatik temizler.
         /// </summary>
@@ -92,11 +111,12 @@ namespace MersiNova
         public static List<AgriculturalSupportItem> GetAllSupports(IEnumerable<FarmerParcelInfo>? parcels = null)
         {
             double toplamDonum = HesaplaToplamDonum(parcels);
+            string readPath = ResolveExistingDataPath();
 
-            if (!File.Exists(LocalDataPath))
+            if (!File.Exists(readPath))
                 return new List<AgriculturalSupportItem>();
 
-            string json = File.ReadAllText(LocalDataPath);
+            string json = File.ReadAllText(readPath);
             var options = new JsonSerializerOptions { PropertyNameCaseInsensitive = true };
             var list = JsonSerializer.Deserialize<List<AgriculturalSupportItem>>(json, options)
                        ?? new List<AgriculturalSupportItem>();
@@ -119,7 +139,7 @@ namespace MersiNova
             return latest.Where(x => x.AcilBildirimMi).ToList();
         }
 
-        private static double HesaplaToplamDonum(IEnumerable<FarmerParcelInfo>? parcels)
+        public static double HesaplaToplamDonum(IEnumerable<FarmerParcelInfo>? parcels)
         {
             var list = parcels?.ToList() ?? new List<FarmerParcelInfo>();
             if (list.Count == 0) return 10.0;
