@@ -404,3 +404,9 @@ gemini_key.txt
 elevenlabs_key.txt
 publish_final/
 *.db
+
+# MersiNova YOLO Training & Virtual Environment
+03_YapayZeka_YOLO/.venv_yolo/
+03_YapayZeka_YOLO/datasets/
+03_YapayZeka_YOLO/runs/
+*.pt

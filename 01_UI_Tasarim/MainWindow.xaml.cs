@@ -2640,10 +2640,95 @@ namespace MersiNova
 
         private void RenderYoloOverlay(AnalysisResult res)
         {
-            YoloOverlayCanvas.Visibility = Visibility.Visible;
+            // Onceki dinamik ekstra kutulari temizle
+            for (int i = YoloOverlayCanvas.Children.Count - 1; i >= 0; i--)
+            {
+                if (YoloOverlayCanvas.Children[i] is FrameworkElement fe && Equals(fe.Tag, "DynamicYoloBox"))
+                    YoloOverlayCanvas.Children.RemoveAt(i);
+            }
+
             double canvasW = DropZone.ActualWidth > 0 ? DropZone.ActualWidth : 500;
             double canvasH = DropZone.ActualHeight > 0 ? DropZone.ActualHeight : 320;
 
+            if (res.UsedRealYoloModel)
+            {
+                if (res.YoloDetections.Count == 0 || res.ImageWidth <= 0 || res.ImageHeight <= 0)
+                {
+                    YoloOverlayCanvas.Visibility = Visibility.Collapsed;
+                    return;
+                }
+
+                YoloOverlayCanvas.Visibility = Visibility.Visible;
+
+                // PreviewImage Stretch="Uniform" oldugu icin goruntunun gercek ekrandaki konum ve olcegini hesapla
+                double scale = Math.Min(canvasW / res.ImageWidth, canvasH / res.ImageHeight);
+                double renderedW = res.ImageWidth * scale;
+                double renderedH = res.ImageHeight * scale;
+                double offsetX = (canvasW - renderedW) / 2.0;
+                double offsetY = (canvasH - renderedH) / 2.0;
+
+                // 1. En yuksek guvenli tespiti ana YoloBoundingBox ile goster
+                var primary = res.YoloDetections[0];
+                bool primaryHealthy = AiService.IsHealthyClass(primary.Label);
+                Color primaryColor = primaryHealthy ? Color.FromRgb(0x00, 0xE6, 0x76) : Color.FromRgb(0xE7, 0x4C, 0x3C);
+
+                Canvas.SetLeft(YoloBoundingBox, offsetX + primary.X * scale);
+                Canvas.SetTop(YoloBoundingBox, offsetY + primary.Y * scale);
+                YoloBoundingBox.Width = Math.Max(24, primary.Width * scale);
+                YoloBoundingBox.Height = Math.Max(24, primary.Height * scale);
+                YoloBoundingBox.BorderBrush = new SolidColorBrush(primaryColor);
+                YoloBoundingBox.Background = new SolidColorBrush(Color.FromArgb(30, primaryColor.R, primaryColor.G, primaryColor.B));
+
+                YoloTagText.Text = $"YOLO11: {AiService.GetTurkishClassName(primary.Label)} (%{primary.Confidence * 100:F1})";
+                YoloMaturityTag.Text = $"Skor: {res.RipenessScore}";
+
+                // 2. Diger tespitleri (en fazla 15 kutu) dinamik olarak ciz
+                foreach (var det in res.YoloDetections.Skip(1).Take(15))
+                {
+                    bool isHealthy = AiService.IsHealthyClass(det.Label);
+                    Color boxColor = isHealthy ? Color.FromRgb(0x00, 0xE6, 0x76) : Color.FromRgb(0xF3, 0x9C, 0x12);
+                    var brush = new SolidColorBrush(boxColor);
+
+                    var tag = new Border
+                    {
+                        Background = brush,
+                        CornerRadius = new CornerRadius(3, 0, 4, 0),
+                        HorizontalAlignment = HorizontalAlignment.Left,
+                        VerticalAlignment = VerticalAlignment.Top,
+                        Padding = new Thickness(5, 2, 5, 2),
+                        Child = new TextBlock
+                        {
+                            Text = $"{AiService.GetTurkishClassName(det.Label)} %{det.Confidence * 100:F0}",
+                            Foreground = new SolidColorBrush(Color.FromRgb(0x04, 0x12, 0x1E)),
+                            FontSize = 10,
+                            FontWeight = FontWeights.Bold
+                        }
+                    };
+
+                    var box = new Border
+                    {
+                        Tag = "DynamicYoloBox",
+                        BorderBrush = brush,
+                        BorderThickness = new Thickness(2),
+                        Background = new SolidColorBrush(Color.FromArgb(24, boxColor.R, boxColor.G, boxColor.B)),
+                        CornerRadius = new CornerRadius(4),
+                        Width = Math.Max(20, det.Width * scale),
+                        Height = Math.Max(20, det.Height * scale),
+                        Child = tag
+                    };
+
+                    Canvas.SetLeft(box, offsetX + det.X * scale);
+                    Canvas.SetTop(box, offsetY + det.Y * scale);
+                    YoloOverlayCanvas.Children.Add(box);
+                }
+
+                var realAnim = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(260));
+                YoloBoundingBox.BeginAnimation(OpacityProperty, realAnim);
+                return;
+            }
+
+            // Fallback (model dosyasi henuz yoksa)
+            YoloOverlayCanvas.Visibility = Visibility.Visible;
             double boxW = canvasW * 0.48;
             double boxH = canvasH * 0.65;
             double boxLeft = (canvasW - boxW) / 2.0;
