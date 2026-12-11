@@ -1,6 +1,7 @@
 <Window x:Class="MersiNova.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:MersiNova"
         Title="MersiNova — Akıllı Meyve &amp; Tarım Yapay Zekası &amp; Sesli Asistan"
         Height="880" Width="1440"
         MinHeight="720" MinWidth="1180"
@@ -252,6 +253,18 @@
                                 <ControlTemplate TargetType="Button">
                                     <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
                                         <TextBlock Text="🌤️ Hava Durumu" Foreground="{TemplateBinding Foreground}"/>
+                                    </Border>
+                                </ControlTemplate>
+                            </Button.Template>
+                        </Button>
+
+                        <Button x:Name="TabHalFiyatlariBtn" Click="TabHalFiyatlari_Click" ToolTip="Mersin hal fiyatları (anlık)"
+                                Background="Transparent" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" FontSize="11.5"
+                                Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
+                            <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                    <Border Background="{TemplateBinding Background}" CornerRadius="16" Padding="{TemplateBinding Padding}">
+                                        <TextBlock Text="🍋 Hal Fiyatları" Foreground="{TemplateBinding Foreground}"/>
                                     </Border>
                                 </ControlTemplate>
                             </Button.Template>
@@ -2113,6 +2126,9 @@
 
             <!-- ==================== VIEW 7: TARIMSAL DESTEK & HİBE TAKVİMİ ==================== -->
             <Grid x:Name="DesteklerView" Visibility="Collapsed" Background="{DynamicResource AppBg}"/>
+
+            <!-- ==================== VIEW 8: MERSİN HAL — LİMON FİYATLARI ==================== -->
+            <local:MersinHalView x:Name="HalFiyatlariView" Visibility="Collapsed"/>
 
             </Grid>
             <!-- END VIEWS CONTAINER -->

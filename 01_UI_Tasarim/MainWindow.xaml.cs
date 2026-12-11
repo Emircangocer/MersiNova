@@ -195,6 +195,7 @@ namespace MersiNova
             else if (ToprakSuView.Visibility == Visibility.Visible) TabToprakSu_Click(this, new RoutedEventArgs());
             else if (DesteklerView.Visibility == Visibility.Visible) TabDestekler_Click(this, new RoutedEventArgs());
             else if (WeatherView.Visibility == Visibility.Visible) TabWeather_Click(this, new RoutedEventArgs());
+            else if (HalFiyatlariView.Visibility == Visibility.Visible) TabHalFiyatlari_Click(this, new RoutedEventArgs());
         }
         private void UpdateThemeToggleText(bool isDark)
         {
@@ -483,6 +484,7 @@ namespace MersiNova
             ToprakSuView.Visibility = Visibility.Collapsed;
             DesteklerView.Visibility = Visibility.Collapsed;
             WeatherView.Visibility = Visibility.Collapsed;
+            HalFiyatlariView.Visibility = Visibility.Collapsed;
         }
 
         private void TabAnaliz_Click(object sender, RoutedEventArgs e)
@@ -578,6 +580,17 @@ namespace MersiNova
             TabWeatherBtn.Foreground = Th("AccentText");
         }
 
+        private void TabHalFiyatlari_Click(object sender, RoutedEventArgs e)
+        {
+            // Mersin hal limon fiyatları — uygulama içinde sekme olarak açılır
+            HideAllViews();
+            HalFiyatlariView.Visibility = Visibility.Visible;
+
+            ResetTabButtons();
+            TabHalFiyatlariBtn.Background = Th("SurfaceHi");
+            TabHalFiyatlariBtn.Foreground = Th("AccentText");
+        }
+
         private void BackToAnaliz_Click(object sender, RoutedEventArgs e)
         {
             TabAnaliz_Click(sender, e);
@@ -599,6 +612,8 @@ namespace MersiNova
             TabDesteklerBtn.Foreground = Th("TextSecondary");
             TabWeatherBtn.Background = Brushes.Transparent;
             TabWeatherBtn.Foreground = Th("TextSecondary");
+            TabHalFiyatlariBtn.Background = Brushes.Transparent;
+            TabHalFiyatlariBtn.Foreground = Th("TextSecondary");
         }
 
         // ==================== TOPRAK & SULAMA SUYU ANALİZ MERKEZİ ====================
