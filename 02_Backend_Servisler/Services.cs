@@ -72,6 +72,11 @@ namespace MersiNova
         public string ChatSummary { get; set; } = "";
         public string SpeechText { get; set; } = "";
         public DateTime AnalyzedAt { get; set; } = DateTime.Now;
+
+        public List<YoloDetection> YoloDetections { get; set; } = new();
+        public int ImageWidth { get; set; }
+        public int ImageHeight { get; set; }
+        public bool UsedRealYoloModel { get; set; }
     }
 
     public class TarlaKayit
@@ -94,6 +99,258 @@ namespace MersiNova
     public class AiService
     {
         private static readonly Random _rng = new();
+        private static MersiNovaYoloEngine? _yoloEngine;
+        private static bool _yoloInitAttempted;
+
+        private static MersiNovaYoloEngine? GetYoloEngine()
+        {
+            if (!_yoloInitAttempted)
+            {
+                _yoloInitAttempted = true;
+                try
+                {
+                    var engine = new MersiNovaYoloEngine();
+                    if (engine.IsReady)
+                        _yoloEngine = engine;
+                    else
+                        engine.Dispose();
+                }
+                catch
+                {
+                    _yoloEngine = null;
+                }
+            }
+            return _yoloEngine;
+        }
+
+        public static string GetTurkishClassName(string rawLabel) => rawLabel switch
+        {
+            "chanh_tot" => "Sağlıklı Limon",
+            "chanh_hu" => "Çürük / Hasarlı Limon",
+            "Healthy Leaf" => "Sağlıklı Yaprak",
+            "Anthracnose" => "Antraknoz (Yaprak Lekesi)",
+            "Bacterial Blight" => "Bakteriyel Yanıklık",
+            "Citrus Canker" => "Turunçgil Kanseri",
+            "Curl Virus" => "Yaprak Kıvrılma Virüsü",
+            "Deficiency Leaf" => "Besin Eksikliği (Kloroz)",
+            "Dry Leaf" => "Kuru Yaprak / Su Stresi",
+            "Sooty Mould" => "Karaballık (Fumajin)",
+            "Spider Mites" => "Kırmızı Örümcek",
+            _ => rawLabel
+        };
+
+        public static bool IsHealthyClass(string rawLabel) =>
+            rawLabel is "chanh_tot" or "Healthy Leaf";
+
+        private AnalysisResult BuildRealYoloResult(YoloPredictionSummary summary)
+        {
+            var allDets = summary.RipenessDetections
+                .Concat(summary.DiseaseDetections)
+                .OrderByDescending(d => d.Confidence)
+                .ToList();
+
+            if (allDets.Count == 0)
+            {
+                return new AnalysisResult
+                {
+                    DetectedPlant = "Limon / Narenciye (Net Tespit Yok)",
+                    ScientificName = "Citrus limon",
+                    RipenessLabel = "Görselde güvenilir nesne tespit edilemedi",
+                    RipenessPercentage = 0,
+                    RipenessScore = "%0",
+                    RipenessColor = new SolidColorBrush(Color.FromRgb(0xF3, 0x9C, 0x12)),
+                    WaterDays = 2,
+                    WaterRecommendation = "Daha net ve aydınlık bir yaprak veya limon fotoğrafı yükleyiniz.",
+                    PesticideDays = 0,
+                    PesticideRecommendation = "Net teşhis olmadan ilaçlama önerilmez.",
+                    HarvestDays = 0,
+                    HarvestEstimate = "Yeniden çekim önerilir.",
+                    YoloConfidence = "%0",
+                    EstimatedFruitDensityInView = 0,
+                    DetectedDisease = "Tespit Yapılamadı (Eşik Altı)",
+                    DiseasePrescription = "Limonu veya yaprağı kameraya daha yakın, gölgesiz ve net odaklanmış şekilde çekip tekrar deneyiniz.",
+                    ChatSummary = "🔍 **YOLO11 Tarama Sonucu:** Görselde %45 güven eşiği üzerinde net bir limon veya yaprak hastalığı tespit edilemedi.\n\n📸 Lütfen nesneyi daha yakın ve aydınlık bir açıyla çekip tekrar yükleyiniz.",
+                    SpeechText = "Görselde net bir limon veya yaprak tespiti yapılamadı. Lütfen daha yakın ve aydınlık bir fotoğraf yükleyiniz.",
+                    YoloDetections = allDets,
+                    ImageWidth = summary.ImageWidth,
+                    ImageHeight = summary.ImageHeight,
+                    UsedRealYoloModel = true
+                };
+            }
+
+            var top = allDets[0];
+            string trLabel = GetTurkishClassName(top.Label);
+            string confStr = $"%{top.Confidence * 100.0:F1}";
+            bool healthy = IsHealthyClass(top.Label);
+
+            int healthyLemonCount = allDets.Count(d => d.Label == "chanh_tot");
+            int badLemonCount = allDets.Count(d => d.Label == "chanh_hu");
+
+            int healthScore;
+            string stageLabel;
+            SolidColorBrush stageColor;
+            int waterDays;
+            int pesticideDays;
+            int harvestDays;
+            string waterRec;
+            string pesticideRec;
+            string harvestRec;
+            string diseaseTitle;
+            string diseaseRx;
+
+            if (top.Label == "chanh_tot")
+            {
+                healthScore = (int)Math.Clamp(Math.Round(top.Confidence * 100), 75, 99);
+                stageLabel = "Sağlıklı Limon — Hasada / Pazara Uygun";
+                stageColor = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                waterDays = 2;
+                pesticideDays = 7;
+                harvestDays = 3;
+                waterRec = "2 gün sonra sabah erken saatte düzenli damla sulama yapınız. Aşırı sulamadan kaçınınız.";
+                pesticideRec = "Koruyucu bakım dışında acil kimyasal ilaçlama gerekmemektedir; rutin kalsiyum/potasyum beslemesine devam edebilirsiniz.";
+                harvestRec = badLemonCount > 0
+                    ? $"Görselde {healthyLemonCount} sağlıklı, {badLemonCount} hasarlı limon var. Sağlıklı meyveler 2-4 gün içinde hasat edilebilir; hasarlıları ayırınız."
+                    : $"Görselde {healthyLemonCount} sağlıklı limon tespit edildi. 2-4 gün içinde hasada uygundur.";
+                diseaseTitle = badLemonCount > 0 ? $"Kısmi Meyve Hasarı ({badLemonCount} adet çürük/bozuk)" : "Sağlıklı (Hastalık Belirtisi Yok)";
+                diseaseRx = badLemonCount > 0
+                    ? "Bozuk/çürük meyveleri kasaya ve sağlıklı dallara temas etmeden uzaklaştırınız; depo çürüklüğüne karşı hasat sonrası hijyen sağlayınız."
+                    : "Aktif bir hastalık tespit edilmedi. Rutin koruyucu bakıma devam ediniz.";
+            }
+            else if (top.Label == "chanh_hu")
+            {
+                healthScore = (int)Math.Clamp(Math.Round((1f - top.Confidence) * 45 + 10), 10, 45);
+                stageLabel = "Çürük / Hasarlı Limon — Ayıklama Gerekli";
+                stageColor = new SolidColorBrush(Color.FromRgb(0xE7, 0x4C, 0x3C));
+                waterDays = 3;
+                pesticideDays = 1;
+                harvestDays = 0;
+                waterRec = "Aşırı nem ve su birikmesi meyve çürüklüğünü artırır; sulama aralığını 3 güne çıkarıp drenajı kontrol ediniz.";
+                pesticideRec = "Çürük meyveleri bahçeden uzaklaştırıp sağlıklı meyveleri korumak için ruhsatlı bakırlı preparat (ör. Bakır Oksiklorür, 100 L suya 300-400 g) koruyucu uygulaması değerlendiriniz.";
+                harvestRec = "Hasarlı meyveler pazarlanmamalı ve sağlıklı meyvelerden derhal ayrılmalıdır.";
+                diseaseTitle = $"Çürük / Hasarlı Limon ({badLemonCount} adet)";
+                diseaseRx = "Hastalıklı meyveleri toplayıp bahçe dışına çıkarınız. Hasat sırasında kabuk zedelenmesini önleyiniz; kesin ilaçlama için ilçe tarım müdürlüğüne danışınız.";
+            }
+            else if (top.Label == "Healthy Leaf")
+            {
+                healthScore = (int)Math.Clamp(Math.Round(top.Confidence * 100), 80, 99);
+                stageLabel = "Sağlıklı Narenciye Yaprağı";
+                stageColor = new SolidColorBrush(Color.FromRgb(0x00, 0xE6, 0x76));
+                waterDays = 2;
+                pesticideDays = 10;
+                harvestDays = 7;
+                waterRec = "Yaprak turgoru ve rengi sağlıklı. 2 gün sonra rutin damla sulamaya devam ediniz.";
+                pesticideRec = "Acil ilaçlama gerekmiyor. Mevsimsel koruyucu yaprak gübresi ve kontrol takvimine devam ediniz.";
+                harvestRec = "Bitki vejetatif sağlığı yerinde; normal olgunlaşma takvimi izlenebilir.";
+                diseaseTitle = "Sağlıklı Yaprak (Hastalık Tespit Edilmedi)";
+                diseaseRx = "Herhangi bir patojen veya zararlı belirtisi görülmedi.";
+            }
+            else
+            {
+                healthScore = (int)Math.Clamp(Math.Round((1f - top.Confidence) * 40 + 15), 15, 50);
+                stageLabel = $"Hastalık / Stres Tespiti: {trLabel}";
+                stageColor = new SolidColorBrush(Color.FromRgb(0xE7, 0x4C, 0x3C));
+                waterDays = 2;
+                pesticideDays = 1;
+                harvestDays = 14;
+                diseaseTitle = $"{trLabel} (Güven: {confStr})";
+
+                (waterRec, pesticideRec, diseaseRx) = top.Label switch
+                {
+                    "Citrus Canker" => (
+                        "Üstten yağmurlama sulamadan kaçınınız; yalnızca damla sulama kullanınız.",
+                        "1 gün içinde koruyucu bakır uygulaması (Bakır Hidroksit / Bakır Oksiklorür, 100 L suya 300-400 g) planlayınız.",
+                        "Turunçgil kanseri bakteriyeldir. Enfekteli sürgünleri kuru havada budayıp dezenfekte ediniz; bakırlı preparat ile koruyucu ilaçlama yapınız."
+                    ),
+                    "Anthracnose" => (
+                        "Sera/bahçe nemini düşürünüz, sabah erken saatte damla sulama yapınız.",
+                        "1-2 gün içinde ruhsatlı fungisit (Azoxystrobin veya Bakırlı preparat) uygulaması önerilir.",
+                        "Antraknoz mantari hastalıktır. Kuruyan dal ve yaprakları temizleyip hava sirkülasyonunu artırınız, etiket dozuna göre fungisit uygulayınız."
+                    ),
+                    "Bacterial Blight" => (
+                        "Yaprak ıslaklığını önlemek için damla sulama tercih ediniz.",
+                        "1 gün içinde bakır bazlı koruyucu bakterisit uygulaması değerlendiriniz.",
+                        "Bakteriyel yanıklıkta budama aletlerini çamaşır suyu/alkol ile dezenfekte ediniz ve koruyucu bakır uygulaması yapınız."
+                    ),
+                    "Sooty Mould" => (
+                        "Ağaç içi havalanmayı artıracak şekilde budama ve dengeli sulama yapınız.",
+                        "1 gün içinde önce tatlımsı madde salgılayan unlu bit / koşnil / yaprak bitine karşı ruhsatlı insektisit + yazlık beyaz yağ (%1.5) uygulayınız.",
+                        "Karaballık (Fumajin) zararlıların salgıladığı tatlımsı madde üzerinde gelişir; asıl zararlıyı kontrol altına almadan mantar geçmez."
+                    ),
+                    "Spider Mites" => (
+                        "Tozlu ve kurak ortam kırmızı örümceği artırır; sulamayı aksatmayınız.",
+                        "1 gün içinde ruhsatlı akarisit (Abamectin veya Spiromesifen etken maddeli) ile yaprak alt yüzeylerini kapsayacak şekilde ilaçlama yapınız.",
+                        "Kırmızı örümcek yaprak altında yoğunlaşır; ilaçlamayı akşam serinliğinde ve yaprak altlarına ulaşacak basınçla yapınız."
+                    ),
+                    "Deficiency Leaf" => (
+                        "Toprak pH'ını kontrol edip 2 gün sonra damla sulama ile şelatlı mikro element veriniz.",
+                        "2 gün içinde Demir (EDDHA şelatlı Fe), Çinko (Zn) ve Magnezyum takviyesi uygulayınız.",
+                        "Kireçli Akdeniz topraklarında demir/çinko alımı kısıtlanır; toprak pH düzenlemesi ve yapraktan şelatlı iz element takviyesi önerilir."
+                    ),
+                    "Dry Leaf" => (
+                        "Bugün/yarın kök bölgesi nemini kontrol ederek dengeli damla sulama yapınız.",
+                        "Kuruma sebebi su stresi veya kök çürüklüğü olabilir; aşırı gübreden kaçınınız.",
+                        "Kök boğazını ve damla sulama hatlarını kontrol ediniz; kuruyan dalları sağlıklı dokudan 10-15 cm geriden budayınız."
+                    ),
+                    "Curl Virus" => (
+                        "Bitkiyi strese sokmadan düzenli sulama ve dengeli besleme yapınız.",
+                        "Virüs taşıyıcı vektörlere (yaprak biti, beyaz sinek) karşı ruhsatlı insektisit ile mücadele ediniz.",
+                        "Viral hastalıkların doğrudan kimyasal tedavisi yoktur; vektör böcekleri kontrol altında tutunuz ve ağır enfekteli sürgünleri uzaklaştırınız."
+                    ),
+                    _ => (
+                        "2 gün sonra dengeli damla sulama yapınız.",
+                        "1-2 gün içinde ziraat mühendisi kontrolünde koruyucu uygulama yapınız.",
+                        "Tespit edilen belirtiyi yakından takip edip ürün etiketine ve ilçe tarım müdürlüğüne danışınız."
+                    )
+                };
+
+                harvestRec = "İlaçlama sonrası Hasat Öncesi Bekleme Süresine (PHI) mutlaka uyulmalıdır.";
+            }
+
+            string detListText = string.Join(", ",
+                allDets.GroupBy(d => GetTurkishClassName(d.Label))
+                       .Select(g => $"{g.Key} ({g.Count()} adet, maks %{g.Max(x => x.Confidence) * 100:F1})"));
+
+            string chatSummary = $"🎯 **YOLO11 Gerçek Görüntü Taraması Tamamlandı**\n\n" +
+                                 $"• **Birincil Tespit:** **{trLabel}** (Güven: **{confStr}**)\n" +
+                                 $"• **Tüm Tespitler ({allDets.Count} kutu):** {detListText}\n\n" +
+                                 $"📊 **Sağlık / Durum Skoru:** %{healthScore} ({stageLabel})\n" +
+                                 $"💧 **Sulama Önerisi:** {waterRec}\n" +
+                                 $"🧪 **Müdahale / İlaçlama:** {pesticideRec}\n" +
+                                 $"🌾 **Hasat / Aksiyon:** {harvestRec}\n" +
+                                 $"💊 **Reçete Notu:** {diseaseRx}";
+
+            string speechText = $"YOLO yapay zeka taraması tamamlandı. Görselde yüzde {top.Confidence * 100:F0} güven oranıyla {trLabel} tespit edildi. " +
+                                (healthy
+                                    ? "Genel durum sağlıklı görünüyor, rutin bakım takvimine devam edebilirsiniz."
+                                    : $"Önerilen ilk adım: {pesticideRec}");
+
+            return new AnalysisResult
+            {
+                DetectedPlant = trLabel,
+                ScientificName = "Citrus limon (YOLO11 ONNX)",
+                RipenessLabel = stageLabel,
+                RipenessPercentage = healthScore,
+                RipenessScore = $"%{healthScore}",
+                RipenessColor = stageColor,
+                WaterDays = waterDays,
+                WaterRecommendation = waterRec,
+                PesticideDays = pesticideDays,
+                PesticideRecommendation = pesticideRec,
+                HarvestDays = harvestDays,
+                HarvestEstimate = harvestRec,
+                YoloConfidence = confStr,
+                EstimatedFruitDensityInView = allDets.Count,
+                DetectedDisease = diseaseTitle,
+                DiseasePrescription = diseaseRx,
+                ChatSummary = chatSummary,
+                SpeechText = speechText,
+                AnalyzedAt = DateTime.Now,
+                YoloDetections = allDets,
+                ImageWidth = summary.ImageWidth,
+                ImageHeight = summary.ImageHeight,
+                UsedRealYoloModel = true
+            };
+        }
 
         public YieldEstimate CalculateYield(int treeCount, int fruitsPerTree, string crop = "Limon", double? customWeight = null, double? customPrice = null)
         {
@@ -115,6 +372,15 @@ namespace MersiNova
 
         public async Task<AnalysisResult> AnalyzeImageAsync(string imagePath)
         {
+            // Gercek YOLO11 ONNX modeli hazirsa dogrudan onu calistir
+            var yolo = GetYoloEngine();
+            if (yolo != null && File.Exists(imagePath))
+            {
+                await Task.Yield();
+                var summary = yolo.Analyze(imagePath, confThreshold: 0.45f);
+                return BuildRealYoloResult(summary);
+            }
+
             await Task.Delay(850);
 
             string fileName = Path.GetFileName(imagePath).ToLowerInvariant();
