@@ -18,7 +18,9 @@ namespace MersiNova
         public double BirimDestekTutari { get; set; }
         public string BasvuruYeri { get; set; } = string.Empty;
         public string Aciklama { get; set; } = string.Empty;
-
+        // AgriculturalSupportItem sınıfının içine ekle:
+        public string ResmiLink { get; set; } = "https://www.tarimorman.gov.tr";
+        public double MinAlanDekar { get; set; } = 0;
         public double ToplamDonum { get; set; }
         public double TahminiToplamDestek => Math.Round(BirimDestekTutari * ToplamDonum, 2);
         public int KalanGun => (BitisTarihi.Date - DateTime.Today).Days;
@@ -39,7 +41,9 @@ namespace MersiNova
 
         public string TarihAraligiText => $"{BaslangicTarihi:dd.MM.yyyy} - {BitisTarihi:dd.MM.yyyy}";
         public string BirimTutarText => $"{BirimDestekTutari:N0} ₺ / Dönüm";
-        public string TahminiKazancText => $"Tahmini Hibe: {TahminiToplamDestek:N0} ₺ ({ToplamDonum:N1} Da)";
+        public string TahminiKazancText => ToplamDonum > 0
+    ? $"Tahmini Hibe: {(BirimDestekTutari * ToplamDonum):N0} ₺ ({ToplamDonum:N1} Da)"
+    : $"Birim Hibe: {BirimDestekTutari:N0} ₺/Da (Alan girilmedi)";
     }
 
     public static class AgriculturalSupportService
@@ -84,6 +88,8 @@ namespace MersiNova
             return GetAllSupports(parcels);
         }
 
+       
+
         private static async Task SyncFromRemoteAsync()
         {
             try
@@ -121,14 +127,28 @@ namespace MersiNova
             var list = JsonSerializer.Deserialize<List<AgriculturalSupportItem>>(json, options)
                        ?? new List<AgriculturalSupportItem>();
 
+            var aktifDestekler = new List<AgriculturalSupportItem>();
+
             foreach (var item in list)
             {
+                // 1. Süresi biten destekleri (KalanGun < 0) otomatik eler
+                if (item.KalanGun < 0)
+                    continue;
+
+                // 2. 50 Da ve üzeri şartı olan destekleri, parsel alanı girilmişse ve yetersizse eler
+                if (toplamDonum > 0 && item.MinAlanDekar > toplamDonum)
+                    continue;
+
                 item.ToplamDonum = toplamDonum;
+
+                // 3. Resmi link boş kalmışsa varsayılan Tarım Bakanlığı adresini ata
+                if (string.IsNullOrWhiteSpace(item.ResmiLink))
+                    item.ResmiLink = "https://www.tarimorman.gov.tr";
+
+                aktifDestekler.Add(item);
             }
 
-            // Süresi biten destekleri (KalanGun < 0) otomatik eler
-            return list
-                .Where(x => x.KalanGun >= 0)
+            return aktifDestekler
                 .OrderBy(x => x.BitisTarihi)
                 .ToList();
         }

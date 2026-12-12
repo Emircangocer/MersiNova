@@ -15,9 +15,15 @@ namespace MersiNova
         public List<FarmerParcelInfo> SelectedParcels { get; private set; } = new();
         private bool _isWebViewReady = false;
 
-        public ParcelInputWindow(IEnumerable<FarmerParcelInfo>? existingParcels = null)
+        public ParcelInputWindow(IEnumerable<FarmerParcelInfo>? existingParcels = null, bool isFirstRegistration = false)
         {
             InitializeComponent();
+
+            if (isFirstRegistration)
+            {
+                FirstTimeInfoBanner.Visibility = Visibility.Visible;
+            }
+
             if (existingParcels != null)
             {
                 SelectedParcels = existingParcels.ToList();

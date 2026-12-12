@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
         Title="MersiNova — Çoklu Parsel Sorgulama ve Uydu Harita Konumu"
-        Height="650" Width="960"
+        Height="760" Width="960"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize"
         Background="#0B192C" Foreground="White">
@@ -19,7 +19,29 @@
             <StackPanel Grid.Column="0">
                 <TextBlock Text="🌱 Parsel Bilgisi Girişi" FontSize="20" FontWeight="Bold" Foreground="#4ADE80" Margin="0,0,0,4"/>
                 <TextBlock Text="Birden fazla tarlanız varsa her birini haritada bulup listeye ekleyebilirsiniz." 
-                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,12"/>
+                           FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,10"/>
+
+                <!-- İLK KAYIT BİLGİLENDİRME KARTI -->
+                <Border x:Name="FirstTimeInfoBanner"
+                        Visibility="Collapsed"
+                        CornerRadius="8"
+                        Padding="8,6"
+                        Margin="0,0,0,8"
+                        Background="#0F2922"
+                        BorderBrush="#10B981"
+                        BorderThickness="1">
+                    <StackPanel>
+                        <TextBlock Text="✨ İlk Kayıt Kurulumu"
+                                   Foreground="#34D399"
+                                   FontWeight="Bold"
+                                   FontSize="12"/>
+                        <TextBlock Text="Parsel bilgilerinizi bir kez tanımlamanız yeterlidir; sonraki girişlerde tekrar sorulmaz. Yeni parsel eklemek veya silmek istediğinizde uygulama içindeki üst menüden kolayca yönetebilirsiniz."
+                                   Foreground="#D1FAE5"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Margin="0,2,0,0"/>
+                    </StackPanel>
+                </Border>
 
                 <!-- İl ve İlçe -->
                 <Grid Margin="0,0,0,10">
@@ -38,7 +60,6 @@
                                   StaysOpenOnEdit="True"
                                   SelectionChanged="IlComboBox_SelectionChanged"/>
                     </StackPanel>
-
                     <StackPanel Grid.Column="2">
                         <TextBlock Text="İlçe" Foreground="#94A3B8" FontSize="12" Margin="0,0,0,4"/>
                         <ComboBox x:Name="IlceComboBox"

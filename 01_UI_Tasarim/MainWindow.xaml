@@ -274,16 +274,33 @@
 
                 <!-- Header Right Badges & Controls (Neat, Balanced & Non-overlapping) -->
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <!-- User & Location Badge -->
-                    <Border Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2" CornerRadius="14" Padding="10,5" Margin="0,0,8,0">
+                    <!-- User & Location Badge (Tıklanabilir Parsel Yönetimi) -->
+                    <Button x:Name="ManageParcelsButton" Click="BtnManageParcels_Click"
+        Background="{DynamicResource SurfaceAlt}" BorderBrush="{DynamicResource BorderStrong}" BorderThickness="1.2"
+        Padding="10,5" Margin="0,0,8,0" Cursor="Hand" ToolTip="Parsel Ekle / Sil veya Konumu Yönet">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border x:Name="pbd" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="14" Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter TargetName="pbd" Property="Background" Value="{DynamicResource SurfaceHi}"/>
+                                        <Setter TargetName="pbd" Property="BorderBrush" Value="{DynamicResource AccentGreen}"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Button.Template>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <TextBlock Text="👤" FontSize="11" Margin="0,0,4,0"/>
                             <TextBlock x:Name="HeaderUsernameText" Text="arda" Foreground="{DynamicResource AccentText}" FontWeight="Bold" FontSize="11" Margin="0,0,6,0"/>
                             <TextBlock Text="📍" FontSize="11" Margin="0,0,3,0"/>
                             <TextBlock x:Name="HeaderLocationText" Text="Mersin / Erdemli" Foreground="{DynamicResource GoldText}" FontWeight="SemiBold" FontSize="11"
-                                       MaxWidth="90" TextTrimming="CharacterEllipsis" ToolTip="Doğrulanan Parsel Konumu"/>
+                   MaxWidth="95" TextTrimming="CharacterEllipsis"/>
+                            <TextBlock Text=" ✎" Foreground="{DynamicResource AccentGreen}" FontWeight="Bold" FontSize="11" Margin="3,0,0,0"/>
                         </StackPanel>
-                    </Border>
+                    </Button>
 
                     <!-- Weather Early Warning Alert Bell Button -->
                     <Button x:Name="AlertBellButton" Click="ToggleAlertBanner_Click"

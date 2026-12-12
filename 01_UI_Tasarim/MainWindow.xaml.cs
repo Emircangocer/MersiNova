@@ -1,25 +1,27 @@
+using MersiNova.Backend_Servisler;
+using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
 using System.Data;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
-using Microsoft.Win32;
-using MersiNova.Backend_Servisler;
-using System.Text.RegularExpressions;
 
 namespace MersiNova
 {
     public partial class MainWindow : Window
     {
+        
         private static SolidColorBrush Th(string key) => ThemeManager.Fresh(key);
 
         private readonly DatabaseService _db;
@@ -569,8 +571,40 @@ namespace MersiNova
                 await RefreshDesteklerListAsync(speakUrgent: false);
             }
         }
+        private async void BtnManageParcels_Click(object sender, RoutedEventArgs e)
+        {
+            var manageWin = new ParcelInputWindow(existingParcels: ActiveFarmerParcels, isFirstRegistration: false)
+            {
+                Owner = this
+            };
 
-        private void TabWeather_Click(object sender, RoutedEventArgs e)
+            if (manageWin.ShowDialog() == true && manageWin.SelectedParcels.Count > 0)
+            {
+                ActiveFarmerParcels = manageWin.SelectedParcels;
+                ActiveFarmerParcel = manageWin.SelectedParcels[0];
+
+                // 1. Yeni parsel listesini diske kalıcı kaydet
+                string aktifKullanici = string.IsNullOrWhiteSpace(HeaderUsernameText.Text) ? CurrentUsername : HeaderUsernameText.Text.Trim();
+                ParcelStorageService.SaveUserParcels(aktifKullanici, ActiveFarmerParcels);
+
+                // 2. Üst bardaki konum etiketini güncelle
+                HeaderLocationText.Text = ActiveFarmerParcels.Count > 1
+                    ? $"{ActiveFarmerParcel.DisplayLocation} (+{ActiveFarmerParcels.Count - 1})"
+                    : ActiveFarmerParcel.DisplayLocation;
+
+                // 3. Destekler sekmesini güncelle
+                if (TabDesteklerBtn != null)
+                {
+                    TabDestekler_Click(TabDesteklerBtn, new RoutedEventArgs());
+                }
+
+                // 4. Hava Durumu ve 5 Yıllık Yağış Analizini anında yeniden hesapla
+                await LoadLiveWeatherAsync();
+                await LoadFiveYearParcelRainfallAsync();
+            }
+        }
+
+        private async void TabWeather_Click(object sender, RoutedEventArgs e)
         {
             HideAllViews();
             WeatherView.Visibility = Visibility.Visible;
@@ -578,6 +612,10 @@ namespace MersiNova
             ResetTabButtons();
             TabWeatherBtn.Background = Th("SurfaceHi");
             TabWeatherBtn.Foreground = Th("AccentText");
+
+            // Hava durumu ve 5 yıllık yağış analizini güncel parsellerle yenile
+            await LoadLiveWeatherAsync();
+            await LoadFiveYearParcelRainfallAsync();
         }
 
         private void TabHalFiyatlari_Click(object sender, RoutedEventArgs e)
@@ -1383,6 +1421,13 @@ namespace MersiNova
                 SetDyn(badgeBorder, Border.BackgroundProperty, item.AcilBildirimMi ? "DangerSoft" : "AccentSoft");
                 SetDyn(badgeBorder, Border.BorderBrushProperty, item.AcilBildirimMi ? "Danger" : "Accent");
 
+                var rightActions = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    VerticalAlignment = VerticalAlignment.Center
+                };
+                DockPanel.SetDock(rightActions, Dock.Right);
+
                 var badgeTxt = new TextBlock
                 {
                     Text = item.DurumRozeti,
@@ -1391,7 +1436,55 @@ namespace MersiNova
                 };
                 SetDyn(badgeTxt, TextBlock.ForegroundProperty, item.AcilBildirimMi ? "DangerText" : "AccentText");
                 badgeBorder.Child = badgeTxt;
-                headerDock.Children.Add(badgeBorder);
+                rightActions.Children.Add(badgeBorder);
+
+                var applyBtn = new Button
+                {
+                    Content = "Başvuruya Git ↗",
+                    FontSize = 11.5,
+                    FontWeight = FontWeights.SemiBold,
+                    Padding = new Thickness(12, 5, 12, 5),
+                    Margin = new Thickness(8, 0, 0, 0),
+                    Cursor = Cursors.Hand,
+                    BorderThickness = new Thickness(0),
+                    Foreground = Brushes.White,
+                    Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"))
+                };
+
+                // Köşeleri yuvarlatmak için şablon
+                var btnTemplate = new ControlTemplate(typeof(Button));
+                var borderFactory = new FrameworkElementFactory(typeof(Border));
+                borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
+                borderFactory.SetBinding(Border.BackgroundProperty, new Binding("Background") { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
+                borderFactory.SetBinding(Border.PaddingProperty, new Binding("Padding") { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
+                var contentFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+                contentFactory.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+                contentFactory.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+                borderFactory.AppendChild(contentFactory);
+                btnTemplate.VisualTree = borderFactory;
+                applyBtn.Template = btnTemplate;
+
+                applyBtn.Click += (s, ev) =>
+                {
+                    string targetUrl = string.IsNullOrWhiteSpace(item.ResmiLink)
+                        ? "https://www.tarimorman.gov.tr"
+                        : item.ResmiLink;
+                    try
+                    {
+                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                        {
+                            FileName = targetUrl,
+                            UseShellExecute = true
+                        });
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show($"Resmi site açılırken hata oluştu:\n{ex.Message}", "Bağlantı Hatası", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                };
+
+                rightActions.Children.Add(applyBtn);
+                headerDock.Children.Add(rightActions);
 
                 var nameTxt = new TextBlock
                 {
@@ -1404,7 +1497,6 @@ namespace MersiNova
                 SetDyn(nameTxt, TextBlock.ForegroundProperty, "TextPrimary");
                 headerDock.Children.Add(nameTxt);
                 stack.Children.Add(headerDock);
-
                 // Açıklama
                 var descTxt = new TextBlock
                 {
@@ -2900,5 +2992,29 @@ namespace MersiNova
             _timer = null;
             foreach (var d in _dots) d.Opacity = 1;
         }
+
+        private void BtnOpenSupportUrl_Click(object sender, RoutedEventArgs e)
+        {
+            if (sender is Button btn && btn.Tag is string url && !string.IsNullOrWhiteSpace(url))
+            {
+                try
+                {
+                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                    {
+                        FileName = url,
+                        UseShellExecute = true
+                    });
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"Resmi site açılırken hata oluştu:\n{ex.Message}", "Bağlantı Hatası", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+            }
+
+        }
+
     }
-}
+    
+
+
+    }

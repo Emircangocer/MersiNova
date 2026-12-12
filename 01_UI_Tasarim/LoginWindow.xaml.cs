@@ -420,34 +420,53 @@ namespace MersiNova
 
         public FarmerParcelInfo? ConfirmedParcel { get; private set; }
 
-        private void ProceedToMain()
+        private void ProceedToMain(bool isNewRegistration = false)
         {
-            var parcelWin = new ParcelInputWindow();
+          
+            var kayitliParseller = ParcelStorageService.LoadUserParcels(ConfirmedUsername);
+
+            // Eğer yeni kayıt değilse ve kullanıcının daha önce kaydettiği parselleri varsa:
+            // ParselInputWindow'u hiç açmadan doğrudan MainWindow'a geç!
+            if (!isNewRegistration && kayitliParseller.Count > 0)
+            {
+                ApplyParcelsAndOpenMain(kayitliParseller);
+                return;
+            }
+
+            // İlk kayıt ise veya henüz hiç parseli yoksa parsel giriş ekranını aç:
+            var parcelWin = new ParcelInputWindow(isFirstRegistration: true);
             parcelWin.Owner = this;
 
             if (parcelWin.ShowDialog() == true && parcelWin.SelectedParcels.Count > 0)
             {
-                var ilkParsel = parcelWin.SelectedParcels[0];
-                ConfirmedParcel = ilkParsel;
-                MainWindow.ActiveFarmerParcel = ilkParsel;
-                MainWindow.ActiveFarmerParcels = parcelWin.SelectedParcels;
-                ConfirmedLocation = ilkParsel.DisplayLocation;
-                ConfirmedLatitude = ilkParsel.Latitude;
-                ConfirmedLongitude = ilkParsel.Longitude;
+                // Girilen parselleri kullanıcı adına diske kalıcı olarak kaydet
+                ParcelStorageService.SaveUserParcels(ConfirmedUsername, parcelWin.SelectedParcels);
+                ApplyParcelsAndOpenMain(parcelWin.SelectedParcels);
+            }
+        }
 
-                try
-                {
-                    DialogResult = true;
-                }
-                catch
-                {
-                    var main = new MainWindow(ConfirmedUsername, ConfirmedLocation, ConfirmedLatitude, ConfirmedLongitude);
-                    Application.Current.MainWindow = main;
-                    Application.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
-                    main.Show();
-                    main.Activate();
-                    Close();
-                }
+        private void ApplyParcelsAndOpenMain(List<FarmerParcelInfo> parcels)
+        {
+            var ilkParsel = parcels[0];
+            ConfirmedParcel = ilkParsel;
+            MainWindow.ActiveFarmerParcel = ilkParsel;
+            MainWindow.ActiveFarmerParcels = parcels;
+            ConfirmedLocation = ilkParsel.DisplayLocation;
+            ConfirmedLatitude = ilkParsel.Latitude;
+            ConfirmedLongitude = ilkParsel.Longitude;
+
+            try
+            {
+                DialogResult = true;
+            }
+            catch
+            {
+                var main = new MainWindow(ConfirmedUsername, ConfirmedLocation, ConfirmedLatitude, ConfirmedLongitude);
+                Application.Current.MainWindow = main;
+                Application.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
+                main.Show();
+                main.Activate();
+                Close();
             }
         }
 
