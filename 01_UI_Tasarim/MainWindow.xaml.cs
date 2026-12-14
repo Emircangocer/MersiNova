@@ -84,7 +84,16 @@ namespace MersiNova
         private TextBlock? _destekKpiTotalGrantText;
         private Border? _destekUrgentBanner;
         private TextBlock? _destekUrgentText;
+        private TextBox? _destekSearchBox;
+        private ComboBox? _destekCropCombo;
+        private TextBlock? _destekLocationBadgeText;
+        private Button? _destekFilterAllBtn;
+        private Button? _destekFilterUrgentBtn;
+        private Button? _destekFilterActiveBtn;
+        private string _destekFilterMode = "all";
+        private string _destekSelectedCrop = "Tüm Ürünler";
         private List<AgriculturalSupportItem> _currentSupports = new();
+        private static ControlTemplate? _supportApplyBtnTemplate;
 
         private static void SetDyn(FrameworkElement el, DependencyProperty prop, string resourceKey)
             => el.SetResourceReference(prop, resourceKey);
@@ -566,6 +575,7 @@ namespace MersiNova
             TabDesteklerBtn.Background = Th("SurfaceHi");
             TabDesteklerBtn.Foreground = Th("AccentText");
 
+            ReloadDesteklerFromCurrentContext();
             if (_currentSupports.Count == 0)
             {
                 await RefreshDesteklerListAsync(speakUrgent: false);
@@ -583,6 +593,14 @@ namespace MersiNova
                 ActiveFarmerParcels = manageWin.SelectedParcels;
                 ActiveFarmerParcel = manageWin.SelectedParcels[0];
 
+                // 0. Aktif konum ve koordinatları seçili parsele göre güncelle
+                CurrentLocation = ActiveFarmerParcel.DisplayLocation;
+                if (ActiveFarmerParcel.Latitude != 0 && ActiveFarmerParcel.Longitude != 0)
+                {
+                    CurrentLatitude = ActiveFarmerParcel.Latitude;
+                    CurrentLongitude = ActiveFarmerParcel.Longitude;
+                }
+
                 // 1. Yeni parsel listesini diske kalıcı kaydet
                 string aktifKullanici = string.IsNullOrWhiteSpace(HeaderUsernameText.Text) ? CurrentUsername : HeaderUsernameText.Text.Trim();
                 ParcelStorageService.SaveUserParcels(aktifKullanici, ActiveFarmerParcels);
@@ -592,7 +610,8 @@ namespace MersiNova
                     ? $"{ActiveFarmerParcel.DisplayLocation} (+{ActiveFarmerParcels.Count - 1})"
                     : ActiveFarmerParcel.DisplayLocation;
 
-                // 3. Destekler sekmesini güncelle
+                // 3. Destekler sekmesini yeni konum, ürün ve parsel alanıyla anında yeniden hesapla
+                ReloadDesteklerFromCurrentContext();
                 if (TabDesteklerBtn != null)
                 {
                     TabDestekler_Click(TabDesteklerBtn, new RoutedEventArgs());
@@ -1212,18 +1231,37 @@ namespace MersiNova
                 return ActiveFarmerParcels;
             if (ActiveFarmerParcel != null)
                 return new List<FarmerParcelInfo> { ActiveFarmerParcel };
+
+            string parsedIl = "Mersin";
+            string parsedIlce = "Erdemli";
+            if (!string.IsNullOrWhiteSpace(CurrentLocation))
+            {
+                var parts = CurrentLocation.Split(new[] { '/', '-' }, StringSplitOptions.RemoveEmptyEntries);
+                if (parts.Length >= 1 && !string.IsNullOrWhiteSpace(parts[0]))
+                    parsedIl = parts[0].Trim();
+                if (parts.Length >= 2 && !string.IsNullOrWhiteSpace(parts[1]))
+                    parsedIlce = parts[1].Trim();
+            }
+
             return new List<FarmerParcelInfo>
             {
                 new FarmerParcelInfo
                 {
-                    Il = "Mersin",
-                    Ilce = "Erdemli",
+                    Il = parsedIl,
+                    Ilce = parsedIlce,
                     Mahalle = CurrentLocation,
                     AlanM2 = 10000,
                     Latitude = CurrentLatitude,
                     Longitude = CurrentLongitude
                 }
             };
+        }
+
+        private void ReloadDesteklerFromCurrentContext()
+        {
+            var parcels = GetEffectiveParcels();
+            var filtered = AgriculturalSupportService.GetAllSupports(parcels, CurrentLocation, _destekSelectedCrop);
+            RenderDestekCards(filtered);
         }
 
         private void InitializeDesteklerView()
@@ -1275,7 +1313,7 @@ namespace MersiNova
             btnRow.Children.Add(speakBtn);
 
             var refreshBtn = CreateRoundedActionButton("🔄 Güncel Destekleri Sorgula", "Accent", "OnAccent");
-            refreshBtn.Click += async (s, e) => await RefreshDesteklerListAsync(speakUrgent: false);
+            refreshBtn.Click += async (s, e) => await RefreshDesteklerListAsync(speakUrgent: false, forceRefresh: true);
             btnRow.Children.Add(refreshBtn);
 
             Grid.SetColumn(btnRow, 1);
@@ -1305,7 +1343,7 @@ namespace MersiNova
             mainStack.Children.Add(_destekUrgentBanner);
 
             // 3 Özet KPI Kartı
-            var kpiGrid = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+            var kpiGrid = new Grid { Margin = new Thickness(0, 0, 0, 14) };
             for (int i = 0; i < 3; i++)
                 kpiGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
@@ -1326,16 +1364,226 @@ namespace MersiNova
 
             mainStack.Children.Add(kpiGrid);
 
+            // Arama, Konum, Ürün ve Hızlı Filtre Çubuğu (Bellek içi hızlı filtreleme)
+            var filterBar = new Border
+            {
+                CornerRadius = new CornerRadius(12),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(12, 10, 12, 10),
+                Margin = new Thickness(0, 0, 0, 14)
+            };
+            SetDyn(filterBar, Border.BackgroundProperty, "Surface");
+            SetDyn(filterBar, Border.BorderBrushProperty, "Border");
+
+            var filterOuter = new StackPanel();
+
+            var filterTopRow = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+            var locPill = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 4, 10, 4),
+                Margin = new Thickness(0, 0, 10, 0),
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            SetDyn(locPill, Border.BackgroundProperty, "BlueSoft");
+            SetDyn(locPill, Border.BorderBrushProperty, "Blue");
+
+            _destekLocationBadgeText = new TextBlock
+            {
+                Text = "📍 Konum: Mersin",
+                FontSize = 11.5,
+                FontWeight = FontWeights.Bold
+            };
+            SetDyn(_destekLocationBadgeText, TextBlock.ForegroundProperty, "BlueText");
+            locPill.Child = _destekLocationBadgeText;
+            DockPanel.SetDock(locPill, Dock.Left);
+            filterTopRow.Children.Add(locPill);
+
+            var cropPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            DockPanel.SetDock(cropPanel, Dock.Right);
+            var cropLabel = new TextBlock
+            {
+                Text = "🌱 Ürün Filtresi:",
+                FontSize = 11.5,
+                FontWeight = FontWeights.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            SetDyn(cropLabel, TextBlock.ForegroundProperty, "TextSecondary");
+            cropPanel.Children.Add(cropLabel);
+
+            _destekCropCombo = new ComboBox
+            {
+                Width = 225,
+                FontSize = 11.5,
+                Padding = new Thickness(8, 4, 8, 4),
+                ItemsSource = new[]
+                {
+                    "Tüm Ürünler",
+                    "Narenciye (Limon / Portakal)",
+                    "Örtü Altı / Sera / Muz",
+                    "Fındık",
+                    "Çay",
+                    "Hububat (Buğday / Arpa)",
+                    "Baklagil (Nohut / Mercimek)",
+                    "Pamuk / Ayçiçeği / Çeltik",
+                    "Zeytin / Meyve"
+                },
+                SelectedIndex = 0
+            };
+            _destekCropCombo.SelectionChanged += (s, e) =>
+            {
+                if (_destekCropCombo.SelectedItem is string chosen)
+                {
+                    _destekSelectedCrop = chosen;
+                    ReloadDesteklerFromCurrentContext();
+                }
+            };
+            cropPanel.Children.Add(_destekCropCombo);
+            filterTopRow.Children.Add(cropPanel);
+
+            var locHint = new TextBlock
+            {
+                Text = "Üst menüden il/ilçe veya parsel değiştirdiğinizde destekler otomatik güncellenir.",
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(4, 0, 12, 0)
+            };
+            SetDyn(locHint, TextBlock.ForegroundProperty, "TextMuted");
+            filterTopRow.Children.Add(locHint);
+            filterOuter.Children.Add(filterTopRow);
+
+            var filterGrid = new Grid();
+            filterGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            filterGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            var searchBorder = new Border
+            {
+                CornerRadius = new CornerRadius(8),
+                BorderThickness = new Thickness(1),
+                Padding = new Thickness(10, 5, 10, 5),
+                Margin = new Thickness(0, 0, 12, 0)
+            };
+            SetDyn(searchBorder, Border.BackgroundProperty, "InputBg");
+            SetDyn(searchBorder, Border.BorderBrushProperty, "BorderStrong");
+
+            var searchRow = new DockPanel();
+            var searchIcon = new TextBlock
+            {
+                Text = "🔍",
+                FontSize = 13,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(0, 0, 8, 0)
+            };
+            DockPanel.SetDock(searchIcon, Dock.Left);
+            searchRow.Children.Add(searchIcon);
+
+            _destekSearchBox = new TextBox
+            {
+                FontSize = 12.5,
+                BorderThickness = new Thickness(0),
+                Background = Brushes.Transparent,
+                VerticalContentAlignment = VerticalAlignment.Center,
+                ToolTip = "Destek adı, kategori, bölge veya başvuru yerine göre filtreleyin"
+            };
+            SetDyn(_destekSearchBox, TextBox.ForegroundProperty, "TextPrimary");
+            SetDyn(_destekSearchBox, TextBox.CaretBrushProperty, "Accent");
+            _destekSearchBox.TextChanged += (s, e) => RenderFilteredDestekCards();
+            searchRow.Children.Add(_destekSearchBox);
+            searchBorder.Child = searchRow;
+            Grid.SetColumn(searchBorder, 0);
+            filterGrid.Children.Add(searchBorder);
+
+            var filterBtnPanel = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            _destekFilterAllBtn = CreateDestekFilterPill("Tümü", "all");
+            _destekFilterUrgentBtn = CreateDestekFilterPill("🚨 Acil (≤15 Gün)", "urgent");
+            _destekFilterActiveBtn = CreateDestekFilterPill("✅ Aktif", "active");
+            _destekFilterAllBtn.Margin = new Thickness(0, 0, 6, 0);
+            _destekFilterUrgentBtn.Margin = new Thickness(0, 0, 6, 0);
+
+            filterBtnPanel.Children.Add(_destekFilterAllBtn);
+            filterBtnPanel.Children.Add(_destekFilterUrgentBtn);
+            filterBtnPanel.Children.Add(_destekFilterActiveBtn);
+            Grid.SetColumn(filterBtnPanel, 1);
+            filterGrid.Children.Add(filterBtnPanel);
+
+            filterOuter.Children.Add(filterGrid);
+            filterBar.Child = filterOuter;
+            mainStack.Children.Add(filterBar);
+            UpdateDestekFilterButtonStyles();
+
             _destekCardsPanel = new StackPanel();
             mainStack.Children.Add(_destekCardsPanel);
 
             scroll.Content = mainStack;
             DesteklerView.Children.Add(scroll);
 
-            RenderDestekCards(AgriculturalSupportService.GetAllSupports(GetEffectiveParcels()));
+            ReloadDesteklerFromCurrentContext();
         }
 
-        private async Task RefreshDesteklerListAsync(bool speakUrgent)
+        private Button CreateDestekFilterPill(string label, string mode)
+        {
+            var btn = new Button
+            {
+                Content = label,
+                FontSize = 11.5,
+                FontWeight = FontWeights.SemiBold,
+                Padding = new Thickness(12, 6, 12, 6),
+                Cursor = Cursors.Hand,
+                BorderThickness = new Thickness(1),
+                Template = GetSupportApplyButtonTemplate()
+            };
+            btn.Click += (s, e) =>
+            {
+                _destekFilterMode = mode;
+                UpdateDestekFilterButtonStyles();
+                RenderFilteredDestekCards();
+            };
+            return btn;
+        }
+
+        private void UpdateDestekFilterButtonStyles()
+        {
+            void ApplyStyle(Button? btn, bool selected)
+            {
+                if (btn == null) return;
+                SetDyn(btn, Button.BackgroundProperty, selected ? "AccentSoft" : "SurfaceAlt");
+                SetDyn(btn, Button.ForegroundProperty, selected ? "AccentText" : "TextSoft");
+                SetDyn(btn, Button.BorderBrushProperty, selected ? "Accent" : "BorderStrong");
+            }
+
+            ApplyStyle(_destekFilterAllBtn, _destekFilterMode == "all");
+            ApplyStyle(_destekFilterUrgentBtn, _destekFilterMode == "urgent");
+            ApplyStyle(_destekFilterActiveBtn, _destekFilterMode == "active");
+        }
+
+        private static ControlTemplate GetSupportApplyButtonTemplate()
+        {
+            if (_supportApplyBtnTemplate != null)
+                return _supportApplyBtnTemplate;
+
+            var template = new ControlTemplate(typeof(Button));
+            var borderFactory = new FrameworkElementFactory(typeof(Border));
+            borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(8));
+            borderFactory.SetBinding(Border.BackgroundProperty, new Binding("Background") { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
+            borderFactory.SetBinding(Border.BorderBrushProperty, new Binding("BorderBrush") { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
+            borderFactory.SetBinding(Border.BorderThicknessProperty, new Binding("BorderThickness") { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
+            borderFactory.SetBinding(Border.PaddingProperty, new Binding("Padding") { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
+
+            var contentFactory = new FrameworkElementFactory(typeof(ContentPresenter));
+            contentFactory.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            contentFactory.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            borderFactory.AppendChild(contentFactory);
+
+            template.VisualTree = borderFactory;
+            template.Seal();
+            _supportApplyBtnTemplate = template;
+            return _supportApplyBtnTemplate;
+        }
+
+        private async Task RefreshDesteklerListAsync(bool speakUrgent, bool forceRefresh = false)
         {
             try
             {
@@ -1343,7 +1591,11 @@ namespace MersiNova
                     _destekStatusText.Text = "⏳ Güncel tarımsal destek ve hibe duyuruları senkronize ediliyor...";
 
                 var parcels = GetEffectiveParcels();
-                var list = await AgriculturalSupportService.GetLatestSupportsAsync(parcels);
+                var list = await AgriculturalSupportService.GetLatestSupportsAsync(
+                    parcels,
+                    forceRefresh,
+                    CurrentLocation,
+                    _destekSelectedCrop);
                 RenderDestekCards(list);
 
                 if (speakUrgent)
@@ -1360,10 +1612,25 @@ namespace MersiNova
 
         private void RenderDestekCards(List<AgriculturalSupportItem> items)
         {
-            _currentSupports = items ?? new List<AgriculturalSupportItem>();
-            double donum = AgriculturalSupportService.HesaplaToplamDonum(GetEffectiveParcels());
+            // Süresi geçmiş veya geçersiz kayıtların UI katmanında da gösterilmesini kesin olarak engelle
+            DateTime today = DateTime.Today;
+            _currentSupports = (items ?? new List<AgriculturalSupportItem>())
+                .Where(x => AgriculturalSupportService.IsSupportValidAndActive(x, today))
+                .ToList();
+
+            var effectiveParcels = GetEffectiveParcels();
+            var activeProvinces = AgriculturalSupportService.ExtractActiveProvinces(effectiveParcels, CurrentLocation);
+            string provinceSummary = activeProvinces.Count > 0 ? string.Join(", ", activeProvinces) : "Türkiye Geneli";
+
+            double donum = _currentSupports.Count > 0 && _currentSupports[0].ToplamDonum > 0
+                ? _currentSupports[0].ToplamDonum
+                : AgriculturalSupportService.HesaplaToplamDonum(effectiveParcels);
+
             double totalPotential = _currentSupports.Sum(x => x.TahminiToplamDestek);
             var urgentList = _currentSupports.Where(x => x.AcilBildirimMi).ToList();
+
+            if (_destekLocationBadgeText != null)
+                _destekLocationBadgeText.Text = $"📍 Aktif İl: {provinceSummary}";
 
             if (_destekKpiCountText != null) _destekKpiCountText.Text = $"{_currentSupports.Count} Aktif Destek";
             if (_destekKpiAreaText != null) _destekKpiAreaText.Text = $"{donum:N1} Dönüm (Da)";
@@ -1371,16 +1638,18 @@ namespace MersiNova
 
             if (_destekStatusText != null)
             {
+                string cropSuffix = _destekSelectedCrop == "Tüm Ürünler" ? "" : $" • Ürün: {_destekSelectedCrop}";
                 _destekStatusText.Text = _currentSupports.Count > 0
-                    ? $"✅ {_currentSupports.Count} aktif destekleme programı listelendi • Parsel Alanı: {donum:N1} Dönüm ({CurrentLocation})"
-                    : "Şu anda başvuru süresi açık tarımsal destek kaydı bulunamadı.";
+                    ? $"✅ {provinceSummary} için {_currentSupports.Count} uygun 2026 destekleme programı • Alan: {donum:N1} Da{cropSuffix}"
+                    : $"{provinceSummary} konumu ve seçili filtreler için aktif tarımsal destek kaydı bulunamadı.";
             }
 
             if (_destekUrgentBanner != null && _destekUrgentText != null)
             {
                 if (urgentList.Count > 0)
                 {
-                    string names = string.Join("  •  ", urgentList.Select(u => $"{u.DestekAdi} (Son {u.KalanGun} gün)"));
+                    string names = string.Join("  •  ", urgentList.Select(u =>
+                        u.KalanGun == 0 ? $"{u.DestekAdi} (SON GÜN!)" : $"{u.DestekAdi} (Son {u.KalanGun} gün)"));
                     _destekUrgentText.Text = $"🚨 ACİL BAŞVURU UYARISI ({urgentList.Count} Destekte Son 15 Gün!):  {names}";
                     _destekUrgentBanner.Visibility = Visibility.Visible;
                 }
@@ -1390,43 +1659,111 @@ namespace MersiNova
                 }
             }
 
+            RenderFilteredDestekCards();
+        }
+
+        private void RenderFilteredDestekCards()
+        {
             if (_destekCardsPanel == null) return;
             _destekCardsPanel.Children.Clear();
 
-            foreach (var item in _currentSupports)
+            string query = (_destekSearchBox?.Text ?? string.Empty).Trim();
+            IEnumerable<AgriculturalSupportItem> filtered = _currentSupports;
+
+            if (_destekFilterMode == "urgent")
+                filtered = filtered.Where(x => x.AcilBildirimMi);
+            else if (_destekFilterMode == "active")
+                filtered = filtered.Where(x => x.AktifMi);
+
+            if (!string.IsNullOrEmpty(query))
             {
+                filtered = filtered.Where(x =>
+                    x.DestekAdi.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                    x.Kategori.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                    x.Aciklama.Contains(query, StringComparison.CurrentCultureIgnoreCase) ||
+                    x.BasvuruYeri.Contains(query, StringComparison.CurrentCultureIgnoreCase));
+            }
+
+            var visibleItems = filtered.ToList();
+
+            if (visibleItems.Count == 0)
+            {
+                var emptyCard = new Border
+                {
+                    CornerRadius = new CornerRadius(14),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(24, 28, 24, 28),
+                    Margin = new Thickness(0, 4, 0, 12)
+                };
+                SetDyn(emptyCard, Border.BackgroundProperty, "Surface");
+                SetDyn(emptyCard, Border.BorderBrushProperty, "BorderStrong");
+
+                var emptyText = new TextBlock
+                {
+                    Text = _currentSupports.Count == 0
+                        ? "📭 Şu anda başvuru süresi açık ve parsel alanınıza uygun tarımsal destek bulunmuyor."
+                        : "🔎 Seçili filtre veya arama kriterine uygun tarımsal destek kaydı bulunamadı.",
+                    FontSize = 13.5,
+                    FontWeight = FontWeights.SemiBold,
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap
+                };
+                SetDyn(emptyText, TextBlock.ForegroundProperty, "TextSecondary");
+                emptyCard.Child = emptyText;
+                _destekCardsPanel.Children.Add(emptyCard);
+                return;
+            }
+
+            var sharedBtnTemplate = GetSupportApplyButtonTemplate();
+
+            foreach (var item in visibleItems)
+            {
+                string accentKey = item.AcilBildirimMi ? "Danger" : (item.BaslamadiMi ? "Gold" : "Accent");
+                string badgeBgKey = item.AcilBildirimMi ? "DangerSoft" : (item.BaslamadiMi ? "GoldSoft" : "AccentSoft");
+                string badgeFgKey = item.AcilBildirimMi ? "DangerText" : (item.BaslamadiMi ? "GoldText" : "AccentText");
+
                 var card = new Border
                 {
-                    BorderThickness = new Thickness(1.5),
+                    BorderThickness = new Thickness(1.2),
                     CornerRadius = new CornerRadius(14),
-                    Padding = new Thickness(18, 15, 18, 15),
-                    Margin = new Thickness(0, 0, 0, 12)
+                    Margin = new Thickness(0, 0, 0, 12),
+                    ClipToBounds = true
                 };
                 SetDyn(card, Border.BackgroundProperty, "Surface");
                 SetDyn(card, Border.BorderBrushProperty, item.AcilBildirimMi ? "Danger" : "BorderStrong");
 
-                var stack = new StackPanel();
+                var outerGrid = new Grid();
+                outerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(5) });
+                outerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-                // Üst Satır: Destek Adı + Durum Rozeti
-                var headerDock = new DockPanel { Margin = new Thickness(0, 0, 0, 8) };
+                // Sol durum şeridi (hızlı görsel tarama için)
+                var leftStrip = new Border();
+                SetDyn(leftStrip, Border.BackgroundProperty, accentKey);
+                Grid.SetColumn(leftStrip, 0);
+                outerGrid.Children.Add(leftStrip);
+
+                var stack = new StackPanel { Margin = new Thickness(18, 15, 18, 15) };
+                Grid.SetColumn(stack, 1);
+
+                // Üst Satır: Destek Adı + Kategori + Durum Rozeti + Başvuru Butonu
+                var headerDock = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+
+                var rightActions = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    VerticalAlignment = VerticalAlignment.Top
+                };
+                DockPanel.SetDock(rightActions, Dock.Right);
 
                 var badgeBorder = new Border
                 {
                     CornerRadius = new CornerRadius(8),
                     BorderThickness = new Thickness(1),
-                    Padding = new Thickness(10, 4, 10, 4),
-                    HorizontalAlignment = HorizontalAlignment.Right
-                };
-                DockPanel.SetDock(badgeBorder, Dock.Right);
-                SetDyn(badgeBorder, Border.BackgroundProperty, item.AcilBildirimMi ? "DangerSoft" : "AccentSoft");
-                SetDyn(badgeBorder, Border.BorderBrushProperty, item.AcilBildirimMi ? "Danger" : "Accent");
-
-                var rightActions = new StackPanel
-                {
-                    Orientation = Orientation.Horizontal,
+                    Padding = new Thickness(10, 5, 10, 5),
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                DockPanel.SetDock(rightActions, Dock.Right);
+                SetDyn(badgeBorder, Border.BackgroundProperty, badgeBgKey);
+                SetDyn(badgeBorder, Border.BorderBrushProperty, accentKey);
 
                 var badgeTxt = new TextBlock
                 {
@@ -1434,91 +1771,222 @@ namespace MersiNova
                     FontSize = 11.5,
                     FontWeight = FontWeights.Bold
                 };
-                SetDyn(badgeTxt, TextBlock.ForegroundProperty, item.AcilBildirimMi ? "DangerText" : "AccentText");
+                SetDyn(badgeTxt, TextBlock.ForegroundProperty, badgeFgKey);
                 badgeBorder.Child = badgeTxt;
                 rightActions.Children.Add(badgeBorder);
 
+                bool hasDirectLink = item.ResmiLinkDogrulandiMi;
+                string safeTargetUrl = item.GuvenliResmiLink;
+
                 var applyBtn = new Button
                 {
-                    Content = "Başvuruya Git ↗",
+                    Content = hasDirectLink ? "Başvuruya Git ↗" : "Resmi Portal ↗",
                     FontSize = 11.5,
                     FontWeight = FontWeights.SemiBold,
-                    Padding = new Thickness(12, 5, 12, 5),
+                    Padding = new Thickness(13, 6, 13, 6),
                     Margin = new Thickness(8, 0, 0, 0),
                     Cursor = Cursors.Hand,
-                    BorderThickness = new Thickness(0),
-                    Foreground = Brushes.White,
-                    Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString("#10B981"))
+                    BorderThickness = new Thickness(hasDirectLink ? 0 : 1),
+                    Template = sharedBtnTemplate,
+                    ToolTip = hasDirectLink
+                        ? $"Resmi başvuru sayfasını aç: {safeTargetUrl}"
+                        : "Bu destek için doğrudan başvuru bağlantısı eksik veya hatalı. Tarım ve Orman Bakanlığı ana sayfası açılır."
                 };
 
-                // Köşeleri yuvarlatmak için şablon
-                var btnTemplate = new ControlTemplate(typeof(Button));
-                var borderFactory = new FrameworkElementFactory(typeof(Border));
-                borderFactory.SetValue(Border.CornerRadiusProperty, new CornerRadius(6));
-                borderFactory.SetBinding(Border.BackgroundProperty, new Binding("Background") { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
-                borderFactory.SetBinding(Border.PaddingProperty, new Binding("Padding") { RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent) });
-                var contentFactory = new FrameworkElementFactory(typeof(ContentPresenter));
-                contentFactory.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-                contentFactory.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-                borderFactory.AppendChild(contentFactory);
-                btnTemplate.VisualTree = borderFactory;
-                applyBtn.Template = btnTemplate;
-
-                applyBtn.Click += (s, ev) =>
+                if (hasDirectLink)
                 {
-                    string targetUrl = string.IsNullOrWhiteSpace(item.ResmiLink)
-                        ? "https://www.tarimorman.gov.tr"
-                        : item.ResmiLink;
-                    try
-                    {
-                        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                        {
-                            FileName = targetUrl,
-                            UseShellExecute = true
-                        });
-                    }
-                    catch (Exception ex)
-                    {
-                        MessageBox.Show($"Resmi site açılırken hata oluştu:\n{ex.Message}", "Bağlantı Hatası", MessageBoxButton.OK, MessageBoxImage.Warning);
-                    }
-                };
+                    SetDyn(applyBtn, Button.BackgroundProperty, "Accent");
+                    SetDyn(applyBtn, Button.ForegroundProperty, "OnAccent");
+                }
+                else
+                {
+                    SetDyn(applyBtn, Button.BackgroundProperty, "SurfaceHi");
+                    SetDyn(applyBtn, Button.ForegroundProperty, "TextPrimary");
+                    SetDyn(applyBtn, Button.BorderBrushProperty, "BorderStrong");
+                }
+
+                applyBtn.Click += async (s, ev) => await OpenOfficialSupportUrlAsync(safeTargetUrl, applyBtn);
 
                 rightActions.Children.Add(applyBtn);
                 headerDock.Children.Add(rightActions);
 
+                var titleCol = new StackPanel { Margin = new Thickness(0, 0, 14, 0) };
                 var nameTxt = new TextBlock
                 {
                     Text = $"🏛️ {item.DestekAdi}",
                     FontSize = 15.5,
                     FontWeight = FontWeights.Bold,
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(0, 0, 12, 0)
+                    TextWrapping = TextWrapping.Wrap
                 };
                 SetDyn(nameTxt, TextBlock.ForegroundProperty, "TextPrimary");
-                headerDock.Children.Add(nameTxt);
-                stack.Children.Add(headerDock);
-                // Açıklama
-                var descTxt = new TextBlock
+                titleCol.Children.Add(nameTxt);
+
+                var tagRow = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+                tagRow.Children.Add(CreateSupportChip($"🏷️ {item.Kategori}", "SurfaceAlt", "Border", "TextSoft"));
+                tagRow.Children.Add(item.BolgeselOzelMi
+                    ? CreateSupportChip($"🗺️ Bölge Özel: {item.Bolge}", "BlueSoft", "Blue", "BlueText")
+                    : CreateSupportChip($"🌍 {item.Bolge}", "SurfaceAlt", "Border", "TextSoft"));
+                if (item.MinAlanDekar > 0)
                 {
-                    Text = item.Aciklama,
-                    FontSize = 12.5,
-                    TextWrapping = TextWrapping.Wrap,
-                    Margin = new Thickness(0, 0, 0, 10)
+                    tagRow.Children.Add(CreateSupportChip($"📐 Min. {item.MinAlanDekar:N0} Da", "GoldSoft", "Gold", "GoldText"));
+                }
+                if (!hasDirectLink)
+                {
+                    tagRow.Children.Add(CreateSupportChip("ℹ️ Genel Bakanlık Yönlendirmesi", "GoldSoft", "Gold", "GoldText"));
+                }
+                titleCol.Children.Add(tagRow);
+
+                headerDock.Children.Add(titleCol);
+                stack.Children.Add(headerDock);
+
+                // Açıklama
+                if (!string.IsNullOrWhiteSpace(item.Aciklama))
+                {
+                    var descTxt = new TextBlock
+                    {
+                        Text = item.Aciklama,
+                        FontSize = 13,
+                        LineHeight = 20,
+                        TextWrapping = TextWrapping.Wrap,
+                        Margin = new Thickness(0, 0, 0, 12)
+                    };
+                    SetDyn(descTxt, TextBlock.ForegroundProperty, "TextSoft");
+                    stack.Children.Add(descTxt);
+                }
+
+                // Yapılandırılmış 3 Sütunlu Bilgi Şeridi
+                var infoStrip = new Border
+                {
+                    CornerRadius = new CornerRadius(10),
+                    BorderThickness = new Thickness(1),
+                    Padding = new Thickness(12, 10, 12, 10)
                 };
-                SetDyn(descTxt, TextBlock.ForegroundProperty, "TextSecondary");
-                stack.Children.Add(descTxt);
+                SetDyn(infoStrip, Border.BackgroundProperty, "SurfaceAlt");
+                SetDyn(infoStrip, Border.BorderBrushProperty, "Border");
 
-                // Alt Bilgi Rozetleri Satırı
-                var metaWrap = new WrapPanel();
-                metaWrap.Children.Add(CreateSupportChip($"🏷️ {item.Kategori}", "SurfaceAlt", "BorderStrong", "TextSoft"));
-                metaWrap.Children.Add(CreateSupportChip($"📅 {item.TarihAraligiText}", "SurfaceAlt", "BorderStrong", "BlueText"));
-                metaWrap.Children.Add(CreateSupportChip($"💵 {item.BirimTutarText}", "SurfaceAlt", "BorderStrong", "AccentText"));
-                metaWrap.Children.Add(CreateSupportChip($"💰 {item.TahminiKazancText}", "GoldSoft", "Gold", "GoldText"));
-                metaWrap.Children.Add(CreateSupportChip($"📍 Başvuru: {item.BasvuruYeri}", "SurfaceAlt", "BorderStrong", "TextPrimary"));
+                var infoGrid = new Grid();
+                infoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.95, GridUnitType.Star) });
+                infoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.3, GridUnitType.Star) });
+                infoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.25, GridUnitType.Star) });
 
-                stack.Children.Add(metaWrap);
-                card.Child = stack;
+                var colDate = CreateSupportInfoColumn("📅 BAŞVURU DÖNEMİ", item.TarihAraligiText, null, null, "BlueText");
+                colDate.Margin = new Thickness(0, 0, 10, 0);
+                Grid.SetColumn(colDate, 0);
+                infoGrid.Children.Add(colDate);
+
+                var colGrant = CreateSupportInfoColumn(
+                    "💰 TAHMİNİ HİBE HESABI",
+                    item.TahminiTutarText,
+                    item.HesaplamaDetayText,
+                    item.KatsayiDetayText,
+                    "GoldText");
+                colGrant.Margin = new Thickness(0, 0, 10, 0);
+                Grid.SetColumn(colGrant, 1);
+                infoGrid.Children.Add(colGrant);
+
+                var colPlace = CreateSupportInfoColumn("📍 BAŞVURU YERİ", string.IsNullOrWhiteSpace(item.BasvuruYeri) ? "İlçe Tarım ve Orman Müdürlüğü" : item.BasvuruYeri, null, null, "TextPrimary");
+                Grid.SetColumn(colPlace, 2);
+                infoGrid.Children.Add(colPlace);
+
+                infoStrip.Child = infoGrid;
+                stack.Children.Add(infoStrip);
+
+                outerGrid.Children.Add(stack);
+                card.Child = outerGrid;
                 _destekCardsPanel.Children.Add(card);
+            }
+        }
+
+        private static StackPanel CreateSupportInfoColumn(string label, string value, string? subValue, string? extraValue, string valueFgKey)
+        {
+            var sp = new StackPanel();
+            var lbl = new TextBlock
+            {
+                Text = label,
+                FontSize = 10.5,
+                FontWeight = FontWeights.Bold,
+                Margin = new Thickness(0, 0, 0, 3)
+            };
+            SetDyn(lbl, TextBlock.ForegroundProperty, "TextMuted");
+            sp.Children.Add(lbl);
+
+            var val = new TextBlock
+            {
+                Text = value,
+                FontSize = 13,
+                FontWeight = FontWeights.Bold,
+                TextWrapping = TextWrapping.Wrap
+            };
+            SetDyn(val, TextBlock.ForegroundProperty, valueFgKey);
+            sp.Children.Add(val);
+
+            if (!string.IsNullOrWhiteSpace(subValue))
+            {
+                var sub = new TextBlock
+                {
+                    Text = subValue,
+                    FontSize = 11.5,
+                    FontWeight = FontWeights.SemiBold,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 2, 0, 0)
+                };
+                SetDyn(sub, TextBlock.ForegroundProperty, "AccentText");
+                sp.Children.Add(sub);
+            }
+
+            if (!string.IsNullOrWhiteSpace(extraValue))
+            {
+                var extra = new TextBlock
+                {
+                    Text = extraValue,
+                    FontSize = 10.5,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(0, 2, 0, 0)
+                };
+                SetDyn(extra, TextBlock.ForegroundProperty, "TextSecondary");
+                sp.Children.Add(extra);
+            }
+
+            return sp;
+        }
+
+        internal static async Task OpenOfficialSupportUrlAsync(string? rawUrl, Button? sourceButton = null)
+        {
+            object? originalContent = sourceButton?.Content;
+            if (sourceButton != null)
+            {
+                sourceButton.IsEnabled = false;
+                sourceButton.Content = "Doğrulanıyor...";
+            }
+
+            try
+            {
+                var (resolvedUrl, redirected, note) = await AgriculturalSupportService.ResolveReachableOfficialUrlAsync(rawUrl);
+
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+                {
+                    FileName = resolvedUrl,
+                    UseShellExecute = true
+                });
+
+                if (redirected && !string.IsNullOrWhiteSpace(note))
+                {
+                    // Kullanıcıyı bloklamadan güvenli yönlendirme bilgisini log/tooltip olarak yansıt
+                    if (sourceButton != null)
+                        sourceButton.ToolTip = $"{note}\nAçılan adres: {resolvedUrl}";
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Resmi site açılırken hata oluştu:\n{ex.Message}", "Bağlantı Hatası", MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+            finally
+            {
+                if (sourceButton != null)
+                {
+                    sourceButton.Content = originalContent;
+                    sourceButton.IsEnabled = true;
+                }
             }
         }
 
@@ -2993,24 +3461,12 @@ namespace MersiNova
             foreach (var d in _dots) d.Opacity = 1;
         }
 
-        private void BtnOpenSupportUrl_Click(object sender, RoutedEventArgs e)
+        private async void BtnOpenSupportUrl_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is Button btn && btn.Tag is string url && !string.IsNullOrWhiteSpace(url))
+            if (sender is Button btn)
             {
-                try
-                {
-                    System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-                    {
-                        FileName = url,
-                        UseShellExecute = true
-                    });
-                }
-                catch (Exception ex)
-                {
-                    MessageBox.Show($"Resmi site açılırken hata oluştu:\n{ex.Message}", "Bağlantı Hatası", MessageBoxButton.OK, MessageBoxImage.Warning);
-                }
+                await MainWindow.OpenOfficialSupportUrlAsync(btn.Tag as string, btn);
             }
-
         }
 
     }
