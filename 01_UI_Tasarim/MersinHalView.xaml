@@ -35,6 +35,32 @@
             </Setter>
         </Style>
 
+        <Style x:Key="FilterPillButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource SurfaceAlt}"/>
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondary}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Padding" Value="12,5"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="14"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1.1" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource Accent}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <Style x:Key="StatCard" TargetType="Border">
             <Setter Property="Background" Value="{DynamicResource Surface}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource Border}"/>
@@ -44,8 +70,9 @@
         </Style>
     </UserControl.Resources>
 
-    <Grid Margin="28,18,28,22" MaxWidth="1100">
+    <Grid Margin="28,18,28,22" MaxWidth="1120">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
@@ -53,7 +80,7 @@
         </Grid.RowDefinitions>
 
         <!-- BAŞLIK -->
-        <Grid Grid.Row="0" Margin="0,0,0,16">
+        <Grid Grid.Row="0" Margin="0,0,0,14">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="Auto"/>
@@ -65,9 +92,15 @@
                     <TextBlock Text="🍋" FontSize="22" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                 </Border>
                 <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Mersin Hal — Limon Fiyatları" FontSize="19" FontWeight="ExtraBold" Foreground="{DynamicResource TextPrimary}"/>
-                    <TextBlock Text="Kaynak: Mersin Büyükşehir Belediyesi · yalnızca Mersin hal şubeleri" FontSize="11.5"
-                               FontWeight="SemiBold" Foreground="{DynamicResource AccentText}"/>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock x:Name="BaslikText" Text="Mersin Hal Fiyatları" FontSize="19" FontWeight="ExtraBold" Foreground="{DynamicResource TextPrimary}"/>
+                        <Border Background="{DynamicResource AccentSoft}" BorderBrush="{DynamicResource Accent}" BorderThickness="1"
+                                CornerRadius="8" Padding="8,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="SehirRozetText" Text="📍 Parsel İli: Mersin" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentText}"/>
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="KaynakText" Text="Kaynak: Mersin Büyükşehir Belediyesi — Hal Fiyatları" FontSize="11.5"
+                               FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" Margin="0,2,0,0"/>
                 </StackPanel>
             </StackPanel>
 
@@ -82,33 +115,67 @@
             </StackPanel>
         </Grid>
 
+        <!-- FİLTRE VE PARSEL ŞEHİR BARI -->
+        <Border Grid.Row="1" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}"
+                BorderThickness="1.2" CornerRadius="12" Padding="12,8" Margin="0,0,0,12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="FiltreLimonBtn" Content="🍋 Limon" Style="{StaticResource FilterPillButton}" Click="FiltreMod_Click" Tag="limon"/>
+                    <Button x:Name="FiltreNarenciyeBtn" Content="🍊 Narenciye" Style="{StaticResource FilterPillButton}" Click="FiltreMod_Click" Tag="narenciye"/>
+                    <Button x:Name="FiltreTumuBtn" Content="📦 Tüm Ürünler" Style="{StaticResource FilterPillButton}" Click="FiltreMod_Click" Tag="tumu"/>
+                </StackPanel>
+
+                <StackPanel x:Name="ParcelSehirPanel" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                            HorizontalAlignment="Center" Visibility="Collapsed" Margin="10,0">
+                    <TextBlock Text="Kayıtlı Parsel İli:" FontSize="11.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <ComboBox x:Name="SehirCombo" Width="140" Height="28" VerticalContentAlignment="Center"
+                              SelectionChanged="SehirCombo_SelectionChanged"/>
+                </StackPanel>
+
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🔍" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,6,0"/>
+                    <TextBox x:Name="AramaBox" Width="190" Height="28" VerticalContentAlignment="Center" Padding="8,0"
+                             Background="{DynamicResource InputBg}" Foreground="{DynamicResource TextPrimary}"
+                             BorderBrush="{DynamicResource BorderStrong}" CaretBrush="{DynamicResource TextPrimary}"
+                             TextChanged="AramaBox_TextChanged" ToolTip="Ürün, cins veya şube ara..."/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
         <!-- ÖZET KARTLARI -->
-        <UniformGrid Grid.Row="1" Columns="3" Margin="0,0,0,14">
+        <UniformGrid Grid.Row="2" Columns="3" Margin="0,0,0,12">
             <Border Style="{StaticResource StatCard}" Margin="0,0,7,0">
                 <StackPanel>
                     <TextBlock Text="ORTALAMA FİYAT" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
                     <TextBlock x:Name="OrtalamaText" Text="—" FontSize="24" FontWeight="ExtraBold" Foreground="{DynamicResource GoldText}" Margin="0,4,0,0"/>
-                    <TextBlock Text="tüm şube ve cinslerin ortalaması (₺/kg)" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                    <TextBlock Text="listelenen ürünlerin ortalaması (₺)" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource StatCard}" Margin="7,0">
                 <StackPanel>
                     <TextBlock Text="EN UYGUN (ORT.)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
                     <TextBlock x:Name="EnDusukText" Text="—" FontSize="24" FontWeight="ExtraBold" Foreground="{DynamicResource AccentText}" Margin="0,4,0,0"/>
-                    <TextBlock x:Name="EnDusukDetayText" Text="" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                    <TextBlock x:Name="EnDusukDetayText" Text="" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </Border>
             <Border Style="{StaticResource StatCard}" Margin="7,0,0,0">
                 <StackPanel>
                     <TextBlock Text="EN YÜKSEK (ORT.)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource TextSecondary}"/>
                     <TextBlock x:Name="EnYuksekText" Text="—" FontSize="24" FontWeight="ExtraBold" Foreground="{DynamicResource Orange}" Margin="0,4,0,0"/>
-                    <TextBlock x:Name="EnYuksekDetayText" Text="" FontSize="10.5" Foreground="{DynamicResource TextMuted}"/>
+                    <TextBlock x:Name="EnYuksekDetayText" Text="" FontSize="10.5" Foreground="{DynamicResource TextMuted}" TextTrimming="CharacterEllipsis"/>
                 </StackPanel>
             </Border>
         </UniformGrid>
 
         <!-- TABLO -->
-        <Border Grid.Row="2" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}"
+        <Border Grid.Row="3" Background="{DynamicResource Surface}" BorderBrush="{DynamicResource Border}"
                 BorderThickness="1.2" CornerRadius="14" Padding="6">
             <Grid>
                 <DataGrid x:Name="FiyatGrid" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
@@ -150,26 +217,26 @@
                         </Style>
                     </DataGrid.CellStyle>
                     <DataGrid.Columns>
-                        <DataGridTextColumn Header="Şube" Binding="{Binding Sube}" Width="130"/>
+                        <DataGridTextColumn Header="Şube / Hal" Binding="{Binding Sube}" Width="1.2*"/>
+                        <DataGridTextColumn Header="Ürün" Binding="{Binding Urun}" Width="1.1*"/>
                         <DataGridTextColumn Header="Cinsi" Binding="{Binding Cinsi}" Width="*"/>
-                        <DataGridTextColumn Header="Türü" Binding="{Binding Turu}" Width="1.4*"/>
-                        <DataGridTextColumn Header="Min (₺)" Binding="{Binding MinFiyat, StringFormat={}{0:N2}}" Width="95"/>
-                        <DataGridTextColumn Header="Maks (₺)" Binding="{Binding MaxFiyat, StringFormat={}{0:N2}}" Width="95"/>
-                        <DataGridTextColumn Header="Ort. (₺)" Binding="{Binding OrtFiyat, StringFormat={}{0:N2}}" Width="95"/>
-                        <DataGridTextColumn Header="Birim" Binding="{Binding Birim}" Width="100"/>
+                        <DataGridTextColumn Header="Min (₺)" Binding="{Binding MinFiyat, StringFormat={}{0:N2}}" Width="90"/>
+                        <DataGridTextColumn Header="Maks (₺)" Binding="{Binding MaxFiyat, StringFormat={}{0:N2}}" Width="90"/>
+                        <DataGridTextColumn Header="Ort. (₺)" Binding="{Binding OrtFiyat, StringFormat={}{0:N2}}" Width="90"/>
+                        <DataGridTextColumn Header="Birim" Binding="{Binding Birim}" Width="95"/>
                     </DataGrid.Columns>
                 </DataGrid>
 
-                <TextBlock x:Name="BosText" Text="Limon fiyatları yükleniyor..." Foreground="{DynamicResource TextSecondary}" FontSize="14"
+                <TextBlock x:Name="BosText" Text="Hal fiyatları yükleniyor..." Foreground="{DynamicResource TextSecondary}" FontSize="14"
                            HorizontalAlignment="Center" VerticalAlignment="Center" TextWrapping="Wrap" TextAlignment="Center"/>
             </Grid>
         </Border>
 
         <!-- ALT BİLGİ -->
-        <Grid Grid.Row="3" Margin="2,10,2,0">
+        <Grid Grid.Row="4" Margin="2,10,2,0">
             <TextBlock x:Name="DurumText" Foreground="{DynamicResource TextSecondary}" FontSize="11.5" VerticalAlignment="Center"/>
             <TextBlock HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="11" Foreground="{DynamicResource TextMuted}"
-                       Text="Otomatik yenileme: 15 dk · Fiyatlar HKS bildirimlerine dayanır, bilgi amaçlıdır."/>
+                       Text="Otomatik yenileme: 15 dk · Fiyatlar seçili parsel şehrine göre dinamik çekilir."/>
         </Grid>
     </Grid>
 </UserControl>

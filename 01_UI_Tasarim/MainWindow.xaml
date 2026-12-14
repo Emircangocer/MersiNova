@@ -258,7 +258,7 @@
                             </Button.Template>
                         </Button>
 
-                        <Button x:Name="TabHalFiyatlariBtn" Click="TabHalFiyatlari_Click" ToolTip="Mersin hal fiyatları (anlık)"
+                        <Button x:Name="TabHalFiyatlariBtn" Click="TabHalFiyatlari_Click" ToolTip="Seçili parsel şehrine göre anlık hal fiyatları"
                                 Background="Transparent" Foreground="{DynamicResource TextSecondary}" FontWeight="SemiBold" FontSize="11.5"
                                 Cursor="Hand" Padding="10,6" Margin="2,0" BorderThickness="0">
                             <Button.Template>

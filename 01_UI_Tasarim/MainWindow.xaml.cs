@@ -617,10 +617,51 @@ namespace MersiNova
                     TabDestekler_Click(TabDesteklerBtn, new RoutedEventArgs());
                 }
 
-                // 4. Hava Durumu ve 5 Yıllık Yağış Analizini anında yeniden hesapla
+                // 4. Hava Durumu, 5 Yıllık Yağış Analizi ve Hal Fiyatlarını seçili parsel şehrine göre güncelle
+                await HalFiyatlariView.SetParcelLocationAsync(GetActiveParcelCity(), GetSavedParcelCities());
                 await LoadLiveWeatherAsync();
                 await LoadFiveYearParcelRainfallAsync();
             }
+        }
+
+        private string GetActiveParcelCity()
+        {
+            if (ActiveFarmerParcel != null && !string.IsNullOrWhiteSpace(ActiveFarmerParcel.Il))
+                return ActiveFarmerParcel.Il.Trim();
+
+            var firstSaved = ActiveFarmerParcels?.FirstOrDefault(p => !string.IsNullOrWhiteSpace(p.Il));
+            if (firstSaved != null)
+                return firstSaved.Il.Trim();
+
+            if (!string.IsNullOrWhiteSpace(CurrentLocation))
+            {
+                string ilkParca = CurrentLocation.Split('/')[0].Trim();
+                if (!string.IsNullOrWhiteSpace(ilkParca))
+                    return ilkParca;
+            }
+
+            return "Mersin";
+        }
+
+        private List<string> GetSavedParcelCities()
+        {
+            var cities = new List<string>();
+            if (ActiveFarmerParcel != null && !string.IsNullOrWhiteSpace(ActiveFarmerParcel.Il))
+                cities.Add(ActiveFarmerParcel.Il.Trim());
+
+            if (ActiveFarmerParcels != null)
+            {
+                foreach (var p in ActiveFarmerParcels)
+                {
+                    if (!string.IsNullOrWhiteSpace(p.Il))
+                        cities.Add(p.Il.Trim());
+                }
+            }
+
+            if (cities.Count == 0)
+                cities.Add(GetActiveParcelCity());
+
+            return cities;
         }
 
         private async void TabWeather_Click(object sender, RoutedEventArgs e)
@@ -637,15 +678,17 @@ namespace MersiNova
             await LoadFiveYearParcelRainfallAsync();
         }
 
-        private void TabHalFiyatlari_Click(object sender, RoutedEventArgs e)
+        private async void TabHalFiyatlari_Click(object sender, RoutedEventArgs e)
         {
-            // Mersin hal limon fiyatları — uygulama içinde sekme olarak açılır
+            // Seçili/kayıtlı parselin şehrine göre dinamik hal fiyatları sekmesi
             HideAllViews();
             HalFiyatlariView.Visibility = Visibility.Visible;
 
             ResetTabButtons();
             TabHalFiyatlariBtn.Background = Th("SurfaceHi");
             TabHalFiyatlariBtn.Foreground = Th("AccentText");
+
+            await HalFiyatlariView.SetParcelLocationAsync(GetActiveParcelCity(), GetSavedParcelCities());
         }
 
         private void BackToAnaliz_Click(object sender, RoutedEventArgs e)
